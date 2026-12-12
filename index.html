@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIGAP Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+<style>
+/* VOICE: a field control room, calm until the peat warms, then loud and plain.
+   IDEA: a soil-survey cross-section of the peat with the SIGAP node standing in it, drawn live.
+   PICTURE: strata, pole, four probes that glow with heat, smoke from the MQ-2 chamber, lamps and bell on the box.
+   COLOUR and TYPE: peat brown ground, ash text, ember accent; green, amber, red for safe, watch, danger; Plus Jakarta Sans.
+   LAYOUT: status word and picture first, then sensors, panel, power, event log, about, data format. */
+:root{color-scheme:light dark;--bg:light-dark(#F5EFE8,#17110D);--ink:light-dark(#2A1D15,#F3EBE2);--muted:light-dark(#6B5A4E,#B9AA9C);--card:light-dark(#FFFFFF,#211913);--line:light-dark(#E3D8CC,#3A2C22);--ember:#F26A1B;--ok:light-dark(#1F7A45,#3DBB72);--warn:light-dark(#8A6700,#F2B705);--bad:light-dark(#B81F18,#FF5A4E);--sky:light-dark(#EDE3D7,#120D0A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 6px;font-weight:800;text-wrap:balance}.lead{color:var(--muted);margin:0 0 20px;max-width:65ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:3px 12px;font-size:13px;font-weight:700;white-space:nowrap}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}pre{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:#2A1D15;color:#F3EBE2;position:sticky;top:0;z-index:5}.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px max(5vw,16px)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;margin-right:auto}.brand svg{width:36px;height:36px}.brand small{font-weight:600;font-size:13px;color:#CDBFB2}
+.src{background:#4A3426;color:#FFD9BF}.src.live{background:#1F7A45;color:#fff}.clock{color:#CDBFB2;font-size:14px}
+</style>
+<header class="top"><div class="wrap">
+<div class="brand"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><mask id="khd"><rect width="200" height="200" fill="#fff"/><path d="M100 60 C112 80 132 98 132 128 C132 156 118 174 100 174 C82 174 68 156 68 130 C68 112 78 100 87 91 C87 106 91 116 98 121 C96 101 92 82 100 60 Z" fill="#000" stroke="#000" stroke-width="16" stroke-linejoin="round"/></mask></defs><rect x="24" y="34" width="152" height="18" rx="9" fill="#2F8F57"/><g fill="#EDE3D7" mask="url(#khd)"><rect x="24" y="66" width="152" height="18" rx="9"/><rect x="24" y="96" width="152" height="18" rx="9"/><rect x="24" y="126" width="152" height="18" rx="9"/><rect x="24" y="156" width="152" height="18" rx="9"/></g><path d="M100 60 C112 80 132 98 132 128 C132 156 118 174 100 174 C82 174 68 156 68 130 C68 112 78 100 87 91 C87 106 91 116 98 121 C96 101 92 82 100 60 Z" fill="#F26A1B"/><path d="M100 122 C108 135 116 143 116 154 C116 164 109 170 100 170 C91 170 84 164 84 155 C84 144 93 136 100 122 Z" fill="#FFB547"/></svg>
+<span>SIGAP Live <small>Node K22</small></span></div>
+<span id="src" class="pill src">Simulasi</span><span id="clock" class="clock num">--:--:--</span>
+</div></header>
+
+<style>
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(20px,4vw,48px);align-items:center}
+.state{font-size:clamp(48px,8vw,96px);line-height:.95;font-weight:800;letter-spacing:-.02em;margin:10px 0 8px;transition:color .3s}
+.why{font-size:clamp(17px,2vw,20px);font-weight:600;margin:0 0 6px}.since{color:var(--muted);margin:0 0 22px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.figs div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.figs b{display:block;font-size:clamp(22px,3vw,30px);font-weight:800}.figs span{font-size:13px;color:var(--muted)}
+.scene{width:100%;height:auto;display:block;border-radius:20px}
+.smoke ellipse{opacity:0}.smoky .smoke ellipse{animation:rise 2.4s ease-out infinite}.smoky .smoke ellipse:nth-child(2){animation-delay:.8s}.smoky .smoke ellipse:nth-child(3){animation-delay:1.6s}
+@keyframes rise{0%{opacity:.75;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(-18px,-120px) scale(1.8)}}
+.ring{fill:none;stroke:#F26A1B;stroke-width:3;opacity:0}.sending .ring{animation:ping 1.2s ease-out}
+@keyframes ping{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(1.6)}}
+.ringing #bell{animation:shake .25s linear infinite;transform-origin:334px 56px}@keyframes shake{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+@media(max-width:760px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band hero"><div class="wrap">
+<div>
+<span class="pill" id="badge" style="background:var(--ok);color:#fff">Status node</span>
+<div class="state" id="state">AMAN</div>
+<p class="why" id="why">Semua probe dan asap di sekitar nilai dasarnya.</p>
+<p class="since" id="since">Sejak --:--</p>
+<div class="figs"><div><b class="num" id="fT">--</b><span>Suhu tertinggi</span></div><div><b class="num" id="fS">--</b><span>Asap di atas dasar</span></div><div><b class="num" id="fV">--</b><span>Baterai</span></div></div>
+</div>
+<svg class="scene" id="scene" viewBox="0 0 600 520" role="img" aria-label="Penampang gambut dengan node SIGAP, empat probe suhu, ruang sensor asap, lampu dan lonceng">
+<rect width="600" height="262" fill="var(--sky)"/>
+<g fill="#3B2A1F"><path d="M0 262 Q150 254 300 262 T600 262 V520 H0Z"/></g>
+<path d="M0 318 Q160 308 320 320 T600 314 V520 H0Z" fill="#33241A"/><path d="M0 378 Q180 368 340 380 T600 372 V520 H0Z" fill="#2A1D15"/><path d="M0 440 Q170 432 330 444 T600 436 V520 H0Z" fill="#22170F"/>
+<path d="M0 252 Q150 244 300 252 T600 252 V264 Q450 258 300 264 T0 264Z" fill="#2F8F57"/>
+<g id="glows"></g>
+<rect x="293" y="150" width="14" height="330" rx="3" fill="#9AA3A8"/>
+<g id="probes"></g>
+<rect x="246" y="62" width="108" height="96" rx="8" fill="#C9D1C4" stroke="#2A1D15" stroke-width="2"/>
+<rect x="254" y="76" width="92" height="36" rx="5" fill="#16202A"/><text id="lcd1" x="300" y="91" text-anchor="middle" font-size="8" fill="#B8F0A0" font-family="ui-monospace,monospace">T1 27.4 T2 27.1</text><text id="lcd2" x="300" y="105" text-anchor="middle" font-size="8" fill="#B8F0A0" font-family="ui-monospace,monospace">MONITOR 12.7V</text>
+<g fill="#E24A33" stroke="#2A1D15"><rect x="354" y="118" width="8" height="8" rx="2"/><rect x="354" y="130" width="8" height="8" rx="2"/><rect x="354" y="142" width="8" height="8" rx="2"/></g>
+<path id="lampG" d="M256 62 a11 11 0 0 1 22 0Z" fill="#2F8F57"/><path id="lampR" d="M284 62 a11 11 0 0 1 22 0Z" fill="#5A2420"/>
+<g id="bell"><path d="M318 62 a16 14 0 0 1 32 0Z" fill="#E0A82E" stroke="#2A1D15"/><circle cx="334" cy="46" r="3" fill="#2A1D15"/></g>
+<g id="ping"><circle class="ring" cx="354" cy="64" r="26" style="transform-origin:354px 64px"/><circle class="ring" cx="354" cy="64" r="44" style="transform-origin:354px 64px;animation-delay:.2s"/></g>
+<rect x="318" y="158" width="30" height="20" rx="4" fill="#C9D1C4" stroke="#2A1D15" stroke-width="1.5"/><text x="333" y="172" text-anchor="middle" font-size="9" fill="#2A1D15" font-weight="700">MQ-2</text>
+<g class="smoke" fill="#B9B2AA"><ellipse cx="333" cy="150" rx="12" ry="8"/><ellipse cx="333" cy="150" rx="14" ry="9"/><ellipse cx="333" cy="150" rx="11" ry="7"/></g>
+<text x="20" y="300" font-size="12" fill="#CDBFB2" font-weight="600">gambut</text>
+</svg>
+</div></section>
+
+<style>
+.demo .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.demo b{margin-right:6px}
+.demo button,.btn{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.demo button:hover{border-color:var(--ember)}.demo button:focus-visible,.btn:focus-visible{outline:3px solid var(--ember);outline-offset:2px}.demo .go{background:var(--ember);border-color:var(--ember);color:#2A1D15}
+.demo small{flex-basis:100%;color:var(--muted)}
+</style>
+<section class="band demo" id="demo" style="padding-top:0"><div class="wrap card">
+<b>Coba sendiri</b>
+<button class="go" id="tour">Putar demo</button><button data-a="heat">Panaskan T2</button><button data-a="gas">Gas korek di MQ-2</button><button data-a="s1">Saklar S1 (bungkam)</button><button data-a="code">Masukkan kode reset</button><button data-a="calm">Pulihkan</button>
+<small>Mode simulasi: angka di halaman ini dibuat oleh browser, meniru logika alat. Saat alat tersambung, panel ini hilang dan semua angka datang dari node.</small>
+</div></section>
+
+<style>
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.row{display:grid;grid-template-columns:5.5em minmax(0,1fr) 6.5em;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.row .n{font-weight:800}.row .v{text-align:right;font-weight:700}.row .v small{display:block;font-weight:600;color:var(--muted);font-size:13px}
+.bar{position:relative;height:14px;border-radius:7px;background:light-dark(#EFE6DC,#2E231B)}.bar i{position:absolute;inset:0 auto 0 0;border-radius:7px;transition:width .6s,background .3s}
+.bar em{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.5}.bar u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--bad)}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--muted);font-size:13px;margin-top:10px}.key span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px;border-radius:2px;background:var(--c)}
+</style>
+<section class="band" id="sensors"><div class="wrap">
+<h2>Sensor</h2><p class="lead">Setiap probe belajar suhu normalnya sendiri. Alarm berbunyi bila satu probe mencapai 50 °C atau naik 8 °C di atas nilai dasarnya, atau bila asap naik 160 di atas dasar selama 2 detik.</p>
+<div class="grid2">
+<div class="card"><div id="trows"></div><div class="key"><span style="--c:var(--ink);opacity:.7">nilai dasar</span><span style="--c:var(--bad)">batas 50 °C</span></div></div>
+<div class="card"><div class="row" style="grid-template-columns:5.5em minmax(0,1fr) 6.5em"><span class="n">Asap</span><div class="bar"><i id="sbar"></i><u id="smark"></u></div><span class="v num" id="sval">--</span></div>
+<p style="margin:10px 0 0;color:var(--muted);font-size:14px">Sensor MQ-2 di ruang kecil di bawah kotak, terbuka ke udara luar. Bacaan mentah 0–1023; garis merah = dasar + 160.</p>
+<div class="row" style="margin-top:6px"><span class="n">Probe rusak</span><span id="faults" style="color:var(--muted)">tidak ada</span><span></span></div></div>
+</div>
+</div></section>
+
+<style>
+.sw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.sw div{border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.knob{width:22px;height:40px;border-radius:11px;margin:4px auto 6px;background:light-dark(#E7DDD2,#3A2C22);position:relative}.knob::after{content:"";position:absolute;left:3px;width:16px;height:16px;border-radius:50%;background:var(--ink);top:21px;transition:top .25s}
+.on .knob{background:var(--ember)}.on .knob::after{top:3px}.sw small{color:var(--muted);font-size:13px}
+.outs{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.lcd{background:#16202A;color:#B8F0A0;border-radius:10px;padding:10px 14px;white-space:pre;font-size:15px;line-height:1.4;margin-top:14px;overflow-x:auto}
+.gauge{height:18px;border-radius:9px;background:linear-gradient(90deg,var(--bad) 0 6%,var(--warn) 6% 39%,var(--ok) 39% 100%);position:relative;margin:14px 0 6px}.gauge i{position:absolute;top:-5px;width:4px;height:28px;border-radius:2px;background:var(--ink);transition:left .6s}
+.ticks{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}
+</style>
+<section class="band" id="panel" style="padding-top:0"><div class="wrap grid2">
+<div class="card"><h2 style="font-size:22px">Panel saklar dan keluaran</h2><p class="lead" style="margin-bottom:12px">S1 membungkam lonceng. Reset hanya dengan kode rahasia di S2–S4; posisi saklar terlihat di sini, kodenya tidak.</p>
+<div class="sw" id="sw"></div>
+<div class="outs"><span class="pill" id="oG">Lampu hijau</span><span class="pill" id="oR">Lampu merah</span><span class="pill" id="oB">Lonceng</span></div>
+<div class="lcd num" id="lcd">T1 27.4 T2 27.1
+MONITOR    12.7V</div></div>
+<div class="card"><h2 style="font-size:22px">Daya</h2><p class="lead" style="margin-bottom:0">Panel surya 25 Wp mengisi aki 12 V 5 Ah lewat pengontrol surya, yang juga memutus beban bila aki terlalu rendah.</p>
+<div class="gauge"><i id="vneedle"></i></div><div class="ticks num"><span>10,5 V</span><span>11,8 V</span><span>13,8 V</span></div>
+<div class="row" style="margin-top:10px"><span class="n">Aki</span><span id="vtxt" class="num">--</span><span class="v" id="vstate">--</span></div>
+<div class="row"><span class="n">Surya</span><span id="solar">--</span><span></span></div></div>
+</div></section>
+
+<style>
+.log{list-style:none;margin:0;padding:0}.log li{display:grid;grid-template-columns:5.2em 9.5em minmax(0,1fr);gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line)}
+.log code{color:var(--muted);overflow-wrap:anywhere}.log .pill{justify-self:start}@media(max-width:600px){.log li{grid-template-columns:5.2em minmax(0,1fr)}.log code{grid-column:1/-1}}
+</style>
+<section class="band" id="events" style="padding-top:0"><div class="wrap card">
+<h2 style="font-size:22px">Catatan peristiwa</h2><p class="lead" style="margin-bottom:8px">Setiap kejadian dikirim node sebagai satu baris pesan, sama seperti rancangan LoRa di lapangan.</p>
+<ul class="log" id="log"></ul>
+</div></section>
+
+<style>
+.about .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}@media(max-width:760px){.about .wrap{grid-template-columns:minmax(0,1fr)}}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:12px}.steps li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}.steps b{display:block;font-size:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips span{border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:14px;font-weight:600}
+footer{color:var(--muted);font-size:14px}
+</style>
+<section class="band about" id="about" style="background:light-dark(#EDE3D7,#100C09)"><div class="wrap">
+<div><h2>Api gambut menyala di bawah tanah</h2>
+<p class="lead">Kebakaran gambut sering membara di bawah permukaan berhari-hari sebelum terlihat. SIGAP (Sistem Isyarat Gambut: Asap &amp; Panas) adalah tiang sensor bertenaga surya yang menjaga satu titik lahan gambut dan memberi tanda pada menit pertama.</p>
+<ol class="steps"><li><b>Rasakan</b>Empat probe suhu di dalam tanah dan sensor asap MQ-2, dibandingkan dengan nilai normal masing-masing.</li><li><b>Putuskan</b>Arduino Mega menilai panas, kenaikan cepat dan asap, lalu menyalakan alarm.</li><li><b>Beri tanda</b>Lampu merah dan lonceng di lokasi, pesan ke petugas. Di lapangan lewat LoRa; di pameran lewat WiFi ke halaman ini.</li></ol></div>
+<div><h2 style="font-size:22px">Isi node</h2>
+<div class="chips"><span>4 probe NTC</span><span>Sensor asap MQ-2</span><span>Arduino Mega 2560</span><span>ESP32 WiFi</span><span>LCD 16×2</span><span>4 saklar anti-iseng</span><span>Lampu 12 V merah dan hijau</span><span>Lonceng servo</span><span>Panel surya 25 Wp</span><span>Aki AGM 12 V 5 Ah</span></div>
+<p class="lead" style="margin-top:18px">Kelompok 22, MS4000 Perancangan dan Purwarupa Produk Rekayasa, Teknik Mesin ITB.</p>
+<p class="lead">Untuk titik panas nasional dari satelit, lihat <a href="https://sipongi.gakkum.kehutanan.go.id/" style="color:var(--ember)">SiPongi+</a>. SIGAP melengkapinya dari bawah tanah, di satu titik.</p>
+<details class="card"><summary style="cursor:pointer;font-weight:700;min-height:28px">Format data dari node</summary>
+<p style="font-size:14px;color:var(--muted)">ESP32 menulis objek ini ke <code>/live</code> tiap detik dan menambah tiap peristiwa ke <code>/events</code>. Halaman membaca <code>DB_URL/live.json</code>.</p>
+<pre>{"t":1765000000000,"state":"ALARM","src":"HEAT",
+ "T":[27.4,63.1,26.9,27.3],"Tb":[27.2,27.0,26.8,27.1],
+ "fault":[0,0,0,0],"smk":131,"smkBase":118,
+ "sw":[0,0,0,0],"lampG":0,"lampR":1,"bell":1,
+ "V":12.71,"rearm":0,
+ "ev":{"seq":42,"type":"ALARM_HEAT","line":"K22,42,ALARM_HEAT,..."}}</pre></details>
+<footer><p>Prototipe mahasiswa untuk pameran, bukan layanan resmi pemerintah.</p></footer></div>
+</div></section>
+
+<script>
+{
+const DB_URL = 'https://sigap-k22-default-rtdb.asia-southeast1.firebasedatabase.app';            /* isi dengan URL Firebase Realtime Database untuk mode langsung */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hhmm = t => new Date(t).toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+const S = {t:Date.now(), state:'MONITOR', src:'', T:[27.4,27.1,26.9,27.3], Tb:[27.2,27.0,26.8,27.1], fault:[0,0,0,0], smk:121, smkBase:118, sw:[0,0,0,0], lampG:1, lampR:0, bell:0, V:12.74, rearm:0, since:Date.now()};
+const sim = {heat:[0,0,0,0], gas:0, win:0, seq:0};
+const events = [];
+const NAMES = {MONITOR:['AMAN','var(--ok)'], ALARM:['BAHAYA','var(--bad)'], SILENCED:['DIBUNGKAM','var(--warn)']};
+const PX = [[262,300],[338,350],[262,400],[338,450]];
+
+function addEv(type, detail) {
+  sim.seq++;
+  const line = `K22,${sim.seq},${type},${S.state},smk=${Math.round(S.smk - S.smkBase)},T=${S.T.map(v => v.toFixed(1)).join('/')},V=${S.V.toFixed(1)}`;
+  events.unshift({t:Date.now(), type, detail, line});
+  events.length = Math.min(events.length, 10);
+  $('scene').classList.remove('sending'); void $('scene').getBBox(); $('scene').classList.add('sending');
+}
+
+function step() {
+  const now = Date.now();
+  for (let i = 0; i < 4; i++) {
+    sim.heat[i] *= 0.965;
+    const target = S.Tb[i] + sim.heat[i] + (Math.random() - .5) * .3;
+    S.T[i] += (target - S.T[i]) * .35;
+    if (S.T[i] - S.Tb[i] < 3 && S.state === 'MONITOR' && !S.rearm) S.Tb[i] += (S.T[i] - S.Tb[i]) * .02;
+  }
+  sim.gas *= 0.88;
+  S.smk += (S.smkBase + sim.gas + (Math.random() - .5) * 6 - S.smk) * .4;
+  S.V += ((S.state === 'ALARM' ? 12.55 : 12.74) - S.V) * .05 + (Math.random() - .5) * .01;
+  const hotI = S.T.findIndex((v, i) => v >= 50 || v - S.Tb[i] >= 8);
+  const smoky = S.smk - S.smkBase >= 160;
+  const src = hotI >= 0 ? 'HEAT' : smoky ? 'SMOKE' : '';
+  if (S.rearm) { S.rearm = Math.max(0, S.rearm - 1); if (!S.rearm) addEv('REARM_END', 'Pemantauan penuh lagi'); }
+  if (S.state === 'MONITOR' && src) {
+    const breakThrough = !S.rearm || src !== S.src || S.T.some(v => v >= 50);
+    if (breakThrough) {
+      S.state = 'ALARM'; S.src = src; S.since = now; S.rearm = 0;
+      addEv(src === 'HEAT' ? 'ALARM_HEAT' : 'ALARM_SMOKE', src === 'HEAT' ? `T${hotI + 1} ${S.T[hotI].toFixed(1)} °C` : `Asap +${Math.round(S.smk - S.smkBase)}`);
+    }
+  }
+  if (sim.win) { sim.win--; if (!sim.win && S.state === 'SILENCED') { S.state = 'ALARM'; S.since = now; addEv('UNSILENCED', 'Waktu kode habis'); } }
+  S.lampG = S.state === 'MONITOR' ? 1 : 0;
+  S.lampR = S.state === 'ALARM' ? (Math.floor(now / 500) % 2) : S.state === 'SILENCED' ? 1 : 0;
+  S.bell = S.state === 'ALARM' ? 1 : 0;
+  S.t = now;
+}
+
+function act(a) {
+  const now = Date.now();
+  if (a === 'heat') { sim.heat[1] = 38; addEv('TEST', 'Pengering rambut ke T2'); }
+  if (a === 'gas') { sim.gas = 300; }
+  if (a === 's1') {
+    S.sw[0] = S.sw[0] ? 0 : 1;
+    if (S.sw[0] && S.state === 'ALARM') { S.state = 'SILENCED'; S.since = now; addEv('SILENCED', 'S1 ON'); }
+    if (!S.sw[0] && S.state === 'SILENCED') sim.win = 20;
+  }
+  if (a === 'code') {
+    if (S.state === 'ALARM') act('s1');
+    if (S.state !== 'SILENCED') { addEv('TAMPER', 'Kode dimasukkan tanpa alarm'); render(); return; }
+    if (S.sw[0]) act('s1');
+    setTimeout(() => { S.sw[2] = 1; render(); }, 600);
+    setTimeout(() => { S.sw[3] = 1; sim.win = 0; S.state = 'MONITOR'; S.since = Date.now(); S.rearm = 60; addEv('RESET_CODE', 'Kode benar, jeda 60 s'); render(); }, 1300);
+    setTimeout(() => { S.sw[2] = 0; S.sw[3] = 0; render(); }, 3200);
+  }
+  if (a === 'calm') { sim.heat = [0,0,0,0]; sim.gas = 0; }
+  render();
+}
+
+function render() {
+  const [word, col] = NAMES[S.state] || NAMES.MONITOR;
+  $('state').textContent = S.rearm && S.state === 'MONITOR' ? 'JEDA' : word;
+  $('state').style.color = S.rearm && S.state === 'MONITOR' ? 'var(--warn)' : col;
+  $('badge').style.background = col;
+  const hotI = S.T.indexOf(Math.max(...S.T));
+  $('why').textContent = S.state === 'ALARM' ? (S.src === 'HEAT' ? `Panas di T${hotI + 1}: ${S.T[hotI].toFixed(1)} °C. Lonceng berbunyi.` : `Asap ${Math.round(S.smk - S.smkBase)} di atas dasar. Lonceng berbunyi.`)
+    : S.state === 'SILENCED' ? 'Lonceng dibungkam dengan S1. Lampu merah tetap menyala, pesan tetap terkirim.'
+    : S.rearm ? `Baru di-reset. Sumber yang sama diabaikan ${S.rearm} s lagi, kecuali probe mencapai 50 °C.` : 'Semua probe dan asap di sekitar nilai dasarnya.';
+  $('since').textContent = 'Sejak ' + hhmm(S.since);
+  $('fT').textContent = Math.max(...S.T).toFixed(1) + ' °C';
+  $('fS').textContent = '+' + Math.max(0, Math.round(S.smk - S.smkBase));
+  $('fV').textContent = S.V.toFixed(2) + ' V';
+  $('clock').textContent = hhmm(Date.now());
+  $('trows').innerHTML = S.T.map((v, i) => {
+    const hot = v >= 50 || v - S.Tb[i] >= 8, warm = v - S.Tb[i] >= 4;
+    const c = S.fault[i] ? 'var(--muted)' : hot ? 'var(--bad)' : warm ? 'var(--warn)' : 'var(--ok)';
+    return `<div class="row"><span class="n">T${i + 1}</span><div class="bar"><i style="width:${Math.min(100, v / 80 * 100)}%;background:${c}"></i><em style="left:${S.Tb[i] / 80 * 100}%"></em><u style="left:62.5%"></u></div><span class="v num">${S.fault[i] ? 'RUSAK' : esc(v.toFixed(1)) + ' °C'}<small>dasar ${esc(S.Tb[i].toFixed(1))}</small></span></div>`;
+  }).join('');
+  const d = S.smk - S.smkBase;
+  $('sbar').style.width = Math.min(100, S.smk / 600 * 100) + '%';
+  $('sbar').style.background = d >= 160 ? 'var(--bad)' : d >= 60 ? 'var(--warn)' : 'var(--ok)';
+  $('smark').style.left = Math.min(100, (S.smkBase + 160) / 600 * 100) + '%';
+  $('sval').innerHTML = `${Math.round(S.smk)}<small>dasar ${Math.round(S.smkBase)}</small>`;
+  $('faults').textContent = S.fault.some(Boolean) ? S.fault.map((f, i) => f ? 'T' + (i + 1) : '').filter(Boolean).join(', ') : 'tidak ada';
+  $('sw').innerHTML = ['S1', 'S2', 'S3', 'S4'].map((n, i) => `<div class="${S.sw[i] ? 'on' : ''}"><b>${n}</b><div class="knob"></div><small>${S.sw[i] ? 'ON' : 'OFF'}${i === 0 ? ' · bungkam' : ''}</small></div>`).join('');
+  const pill = (id, on, txt, c) => { const e = $(id); e.textContent = txt + (on ? ' menyala' : ' mati'); e.style.background = on ? c : 'transparent'; e.style.color = on ? '#fff' : 'var(--muted)'; e.style.border = '1px solid var(--line)'; };
+  pill('oG', S.lampG, 'Lampu hijau', 'var(--ok)'); pill('oR', S.lampR || S.state === 'ALARM', 'Lampu merah', 'var(--bad)'); pill('oB', S.bell, 'Lonceng', 'var(--ember)');
+  const l1 = `T1 ${S.T[0].toFixed(1)} T2 ${S.T[1].toFixed(1)}`, l2 = `${(S.rearm && S.state === 'MONITOR' ? 'REARM' : S.state).padEnd(10)} ${S.V.toFixed(1)}V`;
+  $('lcd').textContent = l1 + '\n' + l2; $('lcd1').textContent = l1; $('lcd2').textContent = l2;
+  $('vneedle').style.left = `calc(${Math.max(0, Math.min(100, (S.V - 10.5) / 3.3 * 100))}% - 2px)`;
+  $('vtxt').textContent = S.V.toFixed(2) + ' V';
+  $('vstate').textContent = S.V < 11.8 ? 'Rendah' : 'Cukup';
+  $('solar').textContent = S.V > 13.0 ? 'Mengisi aki' : 'Tidak mengisi (perkiraan dari tegangan aki)';
+  $('log').innerHTML = events.length ? events.map(e => `<li><span class="num">${esc(hhmm(e.t))}</span><span class="pill" style="background:${/ALARM|TAMPER|UNSIL/.test(e.type) ? 'var(--bad)' : /SILENC/.test(e.type) ? 'var(--warn)' : 'var(--line)'};color:${/ALARM|TAMPER|UNSIL/.test(e.type) ? '#fff' : 'var(--ink)'}">${esc(e.type)}</span><code>${esc(e.detail)} · ${esc(e.line)}</code></li>`).join('') : '<li><span></span><span style="color:var(--muted)">Belum ada peristiwa</span></li>';
+  const sc = $('scene');
+  sc.classList.toggle('smoky', d >= 60); sc.classList.toggle('ringing', !!S.bell);
+  $('lampG').setAttribute('fill', S.lampG ? '#3DBB72' : '#1E3B2A');
+  $('lampR').setAttribute('fill', S.lampR ? '#FF4A3D' : '#5A2420');
+  $('probes').innerHTML = PX.map(([x, y], i) => `<line x1="${x < 300 ? x + 7 : x - 7}" y1="${y}" x2="${x < 300 ? 293 : 307}" y2="${y}" stroke="#9AA3A8" stroke-width="3"/><circle cx="${x}" cy="${y}" r="7" fill="${S.T[i] - S.Tb[i] >= 8 || S.T[i] >= 50 ? '#FFB547' : '#E9E1D7'}" stroke="#2A1D15" stroke-width="1.5"/><text x="${x < 300 ? x - 14 : x + 14}" y="${y + 4}" text-anchor="${x < 300 ? 'end' : 'start'}" font-size="12" font-weight="700" fill="#F3EBE2">T${i + 1} ${S.T[i].toFixed(0)}°</text>`).join('');
+  $('glows').innerHTML = PX.map(([x, y], i) => { const a = Math.max(0, Math.min(.85, (S.T[i] - S.Tb[i] - 2) / 30)); return a ? `<ellipse cx="${x}" cy="${y}" rx="${40 + a * 60}" ry="${22 + a * 30}" fill="#F26A1B" opacity="${a.toFixed(2)}"/>` : ''; }).join('');
+}
+
+let tourT = [];
+function tour() {
+  tourT.forEach(clearTimeout); tourT = [];
+  act('calm');
+  const seq = [[500, 'heat'], [9000, 's1'], [15000, 'calm'], [20000, 'code'], [30000, 'gas'], [38000, 's1'], [42000, 'calm'], [46000, 'code']];
+  seq.forEach(([ms, a]) => tourT.push(setTimeout(() => act(a), ms)));
+}
+
+let simTimer = null;
+function startSim(why) {
+  $('demo').hidden = false; $('src').textContent = why; $('src').classList.remove('live');
+  if (!simTimer) { simTimer = setInterval(() => { step(); render(); }, 1000); render(); }
+}
+function stopSim() { if (simTimer) { clearInterval(simTimer); simTimer = null; tourT.forEach(clearTimeout); } $('demo').hidden = true; }
+
+async function live() {
+  try {
+    const r = await fetch(DB_URL.replace(/\/$/, '') + '/live.json', {cache:'no-store'});
+    const j = await r.json();
+    if (!j || typeof j !== 'object' || !(Date.now() - Number(j.t) < 15000)) { startSim('Simulasi (node offline)'); return; }
+    stopSim();
+    if (typeof j.state === 'string' && j.state !== S.state) S.since = Date.now();
+    for (const k of ['state', 'src']) if (typeof j[k] === 'string') S[k] = j[k];
+    for (const k of ['T', 'Tb', 'fault', 'sw']) if (Array.isArray(j[k])) S[k] = j[k].map((v, i) => v == null ? (S[k][i] ?? 0) : Number(v));
+    for (const k of ['smk', 'smkBase', 'lampG', 'lampR', 'bell', 'V', 'rearm', 't']) if (j[k] != null) S[k] = Number(j[k]);
+    if (j.ev && j.ev.seq !== sim.seq) { sim.seq = j.ev.seq; events.unshift({t:Date.now(), type:String(j.ev.type || ''), detail:'', line:String(j.ev.line || '')}); events.length = Math.min(events.length, 10); }
+    $('src').textContent = 'Langsung'; $('src').classList.add('live');
+    render();
+  } catch (e) { startSim('Simulasi (tidak tersambung)'); }
+}
+
+document.querySelectorAll('#demo [data-a]').forEach(b => b.addEventListener('click', () => { tourT.forEach(clearTimeout); act(b.dataset.a); }));
+$('tour').addEventListener('click', tour);
+addEv('BOOT', 'Node menyala');
+const forceDemo = location.hash === '#demo';
+if (DB_URL && !forceDemo) { setInterval(live, 1000); live(); }
+else startSim('Simulasi');
+}
+</script>
+</body>
+</html>
