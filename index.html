@@ -49,7 +49,12 @@ h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 6px;font-weight:800
 @keyframes ping{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(1.6)}}
 .ringing #bell{animation:shake .25s linear infinite;transform-origin:334px 56px}@keyframes shake{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
 @media(max-width:760px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.tbar{background:var(--bad);color:#fff;font-weight:800;padding:12px 0;animation:tflash 1s steps(2) infinite}
+.tbar .wrap{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.tbar span{font-weight:600}
+@keyframes tflash{50%{background:#7A1410}}
+#tmark{display:none}.tampered #tmark{display:inline;animation:tblink .8s steps(2) infinite}@keyframes tblink{50%{opacity:.25}}
 </style>
+<div class="tbar" id="tbar" hidden role="alert"><div class="wrap">⚠ GANGGUAN / TAMPER <span id="twhy"></span></div></div>
 <section class="band hero"><div class="wrap">
 <div>
 <span class="pill" id="badge" style="background:var(--ok);color:#fff">Status node</span>
@@ -71,6 +76,7 @@ h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 6px;font-weight:800
 <g fill="#E24A33" stroke="#2A1D15"><rect x="354" y="118" width="8" height="8" rx="2"/><rect x="354" y="130" width="8" height="8" rx="2"/><rect x="354" y="142" width="8" height="8" rx="2"/></g>
 <path id="lampG" d="M256 62 a11 11 0 0 1 22 0Z" fill="#2F8F57"/><path id="lampR" d="M284 62 a11 11 0 0 1 22 0Z" fill="#5A2420"/>
 <g id="bell"><path d="M318 62 a16 14 0 0 1 32 0Z" fill="#E0A82E" stroke="#2A1D15"/><circle cx="334" cy="46" r="3" fill="#2A1D15"/></g>
+<g id="tmark"><rect x="349" y="113" width="18" height="42" rx="5" fill="none" stroke="#FF3B30" stroke-width="3"/><path d="M384 120 l13 24 h-26Z" fill="#FF3B30" stroke="#2A1D15" stroke-width="1.5"/><text x="384" y="141" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">!</text></g>
 <g id="ping"><circle class="ring" cx="354" cy="64" r="26" style="transform-origin:354px 64px"/><circle class="ring" cx="354" cy="64" r="44" style="transform-origin:354px 64px;animation-delay:.2s"/></g>
 <rect x="318" y="158" width="30" height="20" rx="4" fill="#C9D1C4" stroke="#2A1D15" stroke-width="1.5"/><text x="333" y="172" text-anchor="middle" font-size="9" fill="#2A1D15" font-weight="700">MQ-2</text>
 <g class="smoke" fill="#B9B2AA"><ellipse cx="333" cy="150" rx="12" ry="8"/><ellipse cx="333" cy="150" rx="14" ry="9"/><ellipse cx="333" cy="150" rx="11" ry="7"/></g>
@@ -171,6 +177,12 @@ const hhmm = t => new Date(t).toLocaleTimeString('id-ID', {hour:'2-digit', minut
 const S = {t:Date.now(), state:'MONITOR', src:'', T:[27.4,27.1,26.9,27.3], Tb:[27.2,27.0,26.8,27.1], fault:[0,0,0,0], smk:121, smkBase:118, sw:[0,0,0,0], lampG:1, lampR:0, bell:0, V:12.74, rearm:0, since:Date.now()};
 const sim = {heat:[0,0,0,0], gas:0, win:0, seq:0};
 const events = [];
+const TAMPER = {TAMPER:'Gangguan sakelar', S2_DECOY:'S2 dimainkan tanpa kode', CODE_NO_ALARM:'Kode dimasukkan padahal tidak ada alarm',
+  CODE_NOT_SILENCED:'Kode dimasukkan sebelum S1 membungkam', CODE_WHILE_S1_ON:'Kode dimasukkan saat S1 masih ON',
+  CODE_AFTER_RESET:'Kode diulang setelah reset', CODE_LEFT_ON:'Sakelar kode dibiarkan ON', CODE_PRESET:'Sakelar kode sudah ON sebelumnya',
+  CODE_GUESSING:'Kode reset ditebak-tebak'};
+let tamperUntil = 0, tamperWhy = '', liveSeen = false;
+function noteTamper(type) { if (TAMPER[type]) { tamperUntil = Date.now() + 30000; tamperWhy = TAMPER[type]; } }
 const NAMES = {MONITOR:['AMAN','var(--ok)'], ALARM:['BAHAYA','var(--bad)'], SILENCED:['DIBUNGKAM','var(--warn)']};
 const PX = [[262,300],[338,350],[262,400],[338,450]];
 
@@ -178,7 +190,7 @@ function addEv(type, detail) {
   sim.seq++;
   const line = `K22,${sim.seq},${type},${S.state},smk=${Math.round(S.smk - S.smkBase)},T=${S.T.map(v => v.toFixed(1)).join('/')},V=${S.V.toFixed(1)}`;
   events.unshift({t:Date.now(), type, detail, line});
-  events.length = Math.min(events.length, 10);
+  events.length = Math.min(events.length, 10); noteTamper(type);
   $('scene').classList.remove('sending'); void $('scene').getBBox(); $('scene').classList.add('sending');
 }
 
@@ -266,9 +278,12 @@ function render() {
   $('vtxt').textContent = S.V.toFixed(2) + ' V';
   $('vstate').textContent = S.V < 11.8 ? 'Rendah' : 'Cukup';
   $('solar').textContent = S.V > 13.0 ? 'Mengisi aki' : 'Tidak mengisi (perkiraan dari tegangan aki)';
-  $('log').innerHTML = events.length ? events.map(e => `<li><span class="num">${esc(hhmm(e.t))}</span><span class="pill" style="background:${/ALARM|TAMPER|UNSIL/.test(e.type) ? 'var(--bad)' : /SILENC/.test(e.type) ? 'var(--warn)' : 'var(--line)'};color:${/ALARM|TAMPER|UNSIL/.test(e.type) ? '#fff' : 'var(--ink)'}">${esc(e.type)}</span><code>${esc(e.detail)} · ${esc(e.line)}</code></li>`).join('') : '<li><span></span><span style="color:var(--muted)">Belum ada peristiwa</span></li>';
+  const bad = t => TAMPER[t] || /ALARM|UNSIL/.test(t);
+  $('log').innerHTML = events.length ? events.map(e => `<li><span class="num">${esc(hhmm(e.t))}</span><span class="pill" style="background:${bad(e.type) ? 'var(--bad)' : /SILENC/.test(e.type) ? 'var(--warn)' : 'var(--line)'};color:${bad(e.type) ? '#fff' : 'var(--ink)'}">${esc(TAMPER[e.type] ? 'GANGGUAN' : e.type)}</span><code>${esc(e.detail)} · ${esc(e.line)}</code></li>`).join('') : '<li><span></span><span style="color:var(--muted)">Belum ada peristiwa</span></li>';
+  const tOn = Date.now() < tamperUntil;
+  $('tbar').hidden = !tOn; $('twhy').textContent = tOn ? '· ' + tamperWhy + ' · ' + hhmm(tamperUntil - 30000) : '';
   const sc = $('scene');
-  sc.classList.toggle('smoky', d >= 60); sc.classList.toggle('ringing', !!S.bell);
+  sc.classList.toggle('smoky', d >= 60); sc.classList.toggle('tampered', tOn); sc.classList.toggle('ringing', !!S.bell);
   $('lampG').setAttribute('fill', S.lampG ? '#3DBB72' : '#1E3B2A');
   $('lampR').setAttribute('fill', S.lampR ? '#FF4A3D' : '#5A2420');
   $('probes').innerHTML = PX.map(([x, y], i) => `<line x1="${x < 300 ? x + 7 : x - 7}" y1="${y}" x2="${x < 300 ? 293 : 307}" y2="${y}" stroke="#9AA3A8" stroke-width="3"/><circle cx="${x}" cy="${y}" r="7" fill="${S.T[i] - S.Tb[i] >= 8 || S.T[i] >= 50 ? '#FFB547' : '#E9E1D7'}" stroke="#2A1D15" stroke-width="1.5"/><text x="${x < 300 ? x - 14 : x + 14}" y="${y + 4}" text-anchor="${x < 300 ? 'end' : 'start'}" font-size="12" font-weight="700" fill="#F3EBE2">T${i + 1} ${S.T[i].toFixed(0)}°</text>`).join('');
@@ -300,7 +315,8 @@ async function live() {
     for (const k of ['state', 'src']) if (typeof j[k] === 'string') S[k] = j[k];
     for (const k of ['T', 'Tb', 'fault', 'sw']) if (Array.isArray(j[k])) S[k] = j[k].map((v, i) => v == null ? (S[k][i] ?? 0) : Number(v));
     for (const k of ['smk', 'smkBase', 'lampG', 'lampR', 'bell', 'V', 'rearm', 't']) if (j[k] != null) S[k] = Number(j[k]);
-    if (j.ev && j.ev.seq !== sim.seq) { sim.seq = j.ev.seq; events.unshift({t:Date.now(), type:String(j.ev.type || ''), detail:'', line:String(j.ev.line || '')}); events.length = Math.min(events.length, 10); }
+    if (j.ev && j.ev.seq !== sim.seq) { sim.seq = j.ev.seq; const ty = String(j.ev.type || ''); events.unshift({t:Date.now(), type:ty, detail:TAMPER[ty] || '', line:String(j.ev.line || '')}); events.length = Math.min(events.length, 10); if (liveSeen) noteTamper(ty); }
+    liveSeen = true;
     $('src').textContent = 'Langsung'; $('src').classList.add('live');
     render();
   } catch (e) { startSim('Simulasi (tidak tersambung)'); }
