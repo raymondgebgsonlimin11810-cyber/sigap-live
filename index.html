@@ -22,6 +22,7 @@ h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 6px;font-weight:800
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}pre{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
 
@@ -73,10 +74,10 @@ h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 6px;font-weight:800
 <g id="probes"></g>
 <rect x="246" y="62" width="108" height="96" rx="8" fill="#C9D1C4" stroke="#2A1D15" stroke-width="2"/>
 <rect x="254" y="76" width="92" height="36" rx="5" fill="#16202A"/><text id="lcd1" x="300" y="91" text-anchor="middle" font-size="8" fill="#B8F0A0" font-family="ui-monospace,monospace">T1 27.4 T2 27.1</text><text id="lcd2" x="300" y="105" text-anchor="middle" font-size="8" fill="#B8F0A0" font-family="ui-monospace,monospace">MONITOR 12.7V</text>
-<g fill="#E24A33" stroke="#2A1D15"><rect x="354" y="118" width="8" height="8" rx="2"/><rect x="354" y="130" width="8" height="8" rx="2"/><rect x="354" y="142" width="8" height="8" rx="2"/></g>
+<rect x="354" y="112" width="9" height="44" rx="2" fill="#2A1D15"/><g id="sw2d"></g>
 <path id="lampG" d="M256 62 a11 11 0 0 1 22 0Z" fill="#2F8F57"/><path id="lampR" d="M284 62 a11 11 0 0 1 22 0Z" fill="#5A2420"/>
 <g id="bell"><path d="M318 62 a16 14 0 0 1 32 0Z" fill="#E0A82E" stroke="#2A1D15"/><circle cx="334" cy="46" r="3" fill="#2A1D15"/></g>
-<g id="tmark"><rect x="349" y="113" width="18" height="42" rx="5" fill="none" stroke="#FF3B30" stroke-width="3"/><path d="M384 120 l13 24 h-26Z" fill="#FF3B30" stroke="#2A1D15" stroke-width="1.5"/><text x="384" y="141" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">!</text></g>
+<g id="tmark"><rect x="349" y="107" width="26" height="54" rx="5" fill="none" stroke="#FF3B30" stroke-width="3"/><path d="M392 120 l13 24 h-26Z" fill="#FF3B30" stroke="#2A1D15" stroke-width="1.5"/><text x="392" y="141" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">!</text></g>
 <g id="ping"><circle class="ring" cx="354" cy="64" r="26" style="transform-origin:354px 64px"/><circle class="ring" cx="354" cy="64" r="44" style="transform-origin:354px 64px;animation-delay:.2s"/></g>
 <rect x="318" y="158" width="30" height="20" rx="4" fill="#C9D1C4" stroke="#2A1D15" stroke-width="1.5"/><text x="333" y="172" text-anchor="middle" font-size="9" fill="#2A1D15" font-weight="700">MQ-2</text>
 <g class="smoke" fill="#B9B2AA"><ellipse cx="333" cy="150" rx="12" ry="8"/><ellipse cx="333" cy="150" rx="14" ry="9"/><ellipse cx="333" cy="150" rx="11" ry="7"/></g>
@@ -104,6 +105,24 @@ h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 6px;font-weight:800
 .bar em{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.5}.bar u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--bad)}
 .key{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--muted);font-size:13px;margin-top:10px}.key span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px;border-radius:2px;background:var(--c)}
 </style>
+<style>
+.m3 .m3stage{position:relative;aspect-ratio:16/10;max-height:72vh;border-radius:14px;overflow:hidden;background:radial-gradient(120% 90% at 50% 20%,light-dark(#FFF8EF,#2b2018),light-dark(#E6D9CA,#120D0A));margin:12px 0}
+.m3 canvas{display:block;width:100%;height:100%;cursor:grab}.m3 canvas:active{cursor:grabbing}
+.m3load{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-weight:600}
+.m3cap{position:absolute;left:12px;right:12px;bottom:10px;margin:0;background:rgba(42,29,21,.82);color:#F3EBE2;border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600;pointer-events:none}
+.m3views{display:flex;flex-wrap:wrap;gap:8px}.m3views button{font:700 14px "Plus Jakarta Sans",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:7px 14px;cursor:pointer}
+.m3views button.on{background:#F26A1B;border-color:#F26A1B;color:#fff}.m3note{color:var(--muted);font-size:13px;margin:10px 0 0}
+@media(max-width:600px){.m3 .m3stage{aspect-ratio:1/1}.m3cap{font-size:13px;padding:6px 10px;left:8px;right:8px;bottom:8px}}
+</style>
+<section class="band" id="model3d" style="padding-top:0"><div class="wrap card m3">
+<h2 style="font-size:22px">Produk SIGAP dalam 3D</h2>
+<p class="lead" style="margin:0">Geser untuk memutar, cubit atau gulir untuk memperbesar. Lampu, lonceng, layar, sakelar dan probe mengikuti data yang sama dengan gambar di atas.</p>
+<div class="m3stage" id="m3stage"><canvas id="m3c" aria-label="Model 3D node SIGAP"></canvas><div class="m3load" id="m3load">Memuat model 3D…</div><p class="m3cap" id="m3cap"></p></div>
+<div class="m3views" id="m3views"></div>
+<p class="m3note">Model ilustrasi. Kotak listrik digambar sesuai ukuran aslinya (25 × 32 × 12 cm); tiang, kaki dan panel surya digambar mendekati.</p>
+<template id="logoA"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SIGAP"><defs><mask id="kga"><rect width="200" height="200" fill="#fff"/><path d="M100 60 C112 80 132 98 132 128 C132 156 118 174 100 174 C82 174 68 156 68 130 C68 112 78 100 87 91 C87 106 91 116 98 121 C96 101 92 82 100 60 Z" fill="#000" stroke="#000" stroke-width="16" stroke-linejoin="round"/></mask></defs><rect x="24" y="34" width="152" height="18" rx="9" fill="#2F8F57"/><g fill="#2A1D15" mask="url(#kga)"><rect x="24" y="66" width="152" height="18" rx="9"/><rect x="24" y="96" width="152" height="18" rx="9"/><rect x="24" y="126" width="152" height="18" rx="9"/><rect x="24" y="156" width="152" height="18" rx="9"/></g><path d="M100 60 C112 80 132 98 132 128 C132 156 118 174 100 174 C82 174 68 156 68 130 C68 112 78 100 87 91 C87 106 91 116 98 121 C96 101 92 82 100 60 Z" fill="#F26A1B"/><path d="M100 122 C108 135 116 143 116 154 C116 164 109 170 100 170 C91 170 84 164 84 155 C84 144 93 136 100 122 Z" fill="#FFB547"/></svg></template>
+</div></section>
+
 <section class="band" id="sensors"><div class="wrap">
 <h2>Sensor</h2><p class="lead">Setiap probe belajar suhu normalnya sendiri. Alarm berbunyi bila satu probe mencapai 50 °C atau naik 8 °C di atas nilai dasarnya, atau bila asap naik 160 di atas dasar selama 2 detik.</p>
 <div class="grid2">
@@ -288,6 +307,8 @@ function render() {
   $('lampR').setAttribute('fill', S.lampR ? '#FF4A3D' : '#5A2420');
   $('probes').innerHTML = PX.map(([x, y], i) => `<line x1="${x < 300 ? x + 7 : x - 7}" y1="${y}" x2="${x < 300 ? 293 : 307}" y2="${y}" stroke="#9AA3A8" stroke-width="3"/><circle cx="${x}" cy="${y}" r="7" fill="${S.T[i] - S.Tb[i] >= 8 || S.T[i] >= 50 ? '#FFB547' : '#E9E1D7'}" stroke="#2A1D15" stroke-width="1.5"/><text x="${x < 300 ? x - 14 : x + 14}" y="${y + 4}" text-anchor="${x < 300 ? 'end' : 'start'}" font-size="12" font-weight="700" fill="#F3EBE2">T${i + 1} ${S.T[i].toFixed(0)}°</text>`).join('');
   $('glows').innerHTML = PX.map(([x, y], i) => { const a = Math.max(0, Math.min(.85, (S.T[i] - S.Tb[i] - 2) / 30)); return a ? `<ellipse cx="${x}" cy="${y}" rx="${40 + a * 60}" ry="${22 + a * 30}" fill="#F26A1B" opacity="${a.toFixed(2)}"/>` : ''; }).join('');
+  $('sw2d').innerHTML = S.sw.map((on, i) => { const y = 117 + i * 11; return `<circle cx="363" cy="${y}" r="2.2" fill="#C9D1C4"/><line x1="363" y1="${y}" x2="371" y2="${on ? y - 5 : y + 5}" stroke="${on ? '#F26A1B' : '#9AA3A8'}" stroke-width="2.6" stroke-linecap="round"/>`; }).join('');
+  window.sigap3d && window.sigap3d({S, l1, l2, tOn});
 }
 
 let tourT = [];
@@ -329,6 +350,273 @@ const forceDemo = location.hash === '#demo';
 if (DB_URL && !forceDemo) { setInterval(live, 1000); live(); }
 else startSim('Simulasi');
 }
+</script>
+<script type="module">
+// SIGAP 3D product view. Loaded only when the section scrolls near; fed by window.sigap3d(...) from render().
+const stage = document.getElementById('m3stage'), cv = document.getElementById('m3c');
+let latest = null;
+window.sigap3d = s => { latest = s; };
+
+async function build() {
+  const THREE = await import('three');
+  const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+  const { RoundedBoxGeometry } = await import('three/addons/geometries/RoundedBoxGeometry.js');
+  const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+
+  const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene();
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+  const cam = new THREE.PerspectiveCamera(34, 1, 0.03, 40);
+  const controls = new OrbitControls(cam, cv);
+  Object.assign(controls, { enableDamping: true, dampingFactor: .08, minDistance: .45, maxDistance: 5.5, maxPolarAngle: Math.PI * .66, enablePan: false, autoRotate: true, autoRotateSpeed: .7 });
+
+  scene.add(new THREE.HemisphereLight(0xfff1e0, 0x3b2a1f, .7));
+  const sun = new THREE.DirectionalLight(0xffe0bd, 2.4); sun.position.set(2.2, 4, 2.8); sun.castShadow = true;
+  Object.assign(sun.shadow.camera, { left: -1.6, right: 1.6, top: 2, bottom: -1.2, near: .5, far: 10 }); sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -.0006;
+  scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xbfd4ff, .55); fill.position.set(-3, 1.5, -1); scene.add(fill);
+
+  const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .55, metalness: 0, ...o });
+  const mat = {
+    peatBody: M(0x2A1D15, { roughness: .42, metalness: .15 }),
+    ember: M(0xF26A1B, { roughness: .38, metalness: .1 }),
+    ash: M(0xF5EFE8, { roughness: .5 }),
+    steel: M(0x3B3F44, { roughness: .32, metalness: .75 }),
+    chrome: M(0xd7dbe0, { roughness: .18, metalness: 1 }),
+    alu: M(0xc9cdd2, { roughness: .3, metalness: .85 }),
+    rubber: M(0x141414, { roughness: .85 }),
+    gold: M(0xE8B23A, { roughness: .32, metalness: .8 }),
+    probe: M(0xcfd4d8, { roughness: .25, metalness: .9, emissive: 0xF26A1B, emissiveIntensity: 0 }),
+  };
+  const add = (geo, m, p = [0, 0, 0], parent = scene, cast = true) => { const o = new THREE.Mesh(geo, m); o.position.set(...p); o.castShadow = cast; o.receiveShadow = true; parent.add(o); return o; };
+  const rod = (a, b, r, m, parent = scene) => {           // cylinder between two points
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A);
+    const o = add(new THREE.CylinderGeometry(r, r, d.length(), 20), m, [0, 0, 0], parent);
+    o.position.copy(A).addScaledVector(d, .5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return o;
+  };
+  const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), c); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+
+  // ground: peat strata with the front-right quarter cut away
+  const G = 1.05, layers = [[0, -.035, 0x2F7A42], [-.035, -.26, 0x4A3526], [-.26, -.5, 0x3B2A1F], [-.5, -.74, 0x2E2118], [-.74, -.95, 0x22170F]];
+  const ground = new THREE.Group(); scene.add(ground);
+  for (const [top, bot, c] of layers) {
+    const h = top - bot, m = M(c, { roughness: .95 }), y = (top + bot) / 2;
+    add(new THREE.BoxGeometry(2 * G, h, G), m, [0, y, -G / 2], ground, false);
+    add(new THREE.BoxGeometry(G, h, G), m, [-G / 2, y, G / 2], ground, false);
+  }
+  // grass tufts on the surface for scale
+  const tuftM = M(0x2F8F57, { roughness: .9 });
+  for (let i = 0; i < 70; i++) {
+    const x = (Math.random() * 2 - 1) * G * .95, z = (Math.random() * 2 - 1) * G * .95;
+    if ((x > 0 && z > 0) || Math.hypot(x, z) < .12) continue;
+    const t = add(new THREE.ConeGeometry(.012, .05 + Math.random() * .05, 4), tuftM, [x, .02, z], ground, false); t.rotation.z = (Math.random() - .5) * .5;
+  }
+
+  // pole, survey bands, bracket
+  rod([0, -.8, 0], [0, 1.43, 0], .024, mat.steel);
+  [.05, .13, .21, .29].forEach((y, i) => add(new THREE.CylinderGeometry(.0255, .0255, .06, 24), i % 2 ? mat.ash : mat.ember, [0, y, 0]));
+  // tripod legs (hollow tubes carrying probes) and anchor flanges
+  const probes = [];
+  const legs = [[18, .3], [72, .45], [200, .58]];
+  for (const [deg, under] of legs) {
+    const a = deg * Math.PI / 180, dir = [Math.cos(a), Math.sin(a)];
+    const top = [dir[0] * .03, .46, dir[1] * .03], foot = [dir[0] * .42, 0, dir[1] * .42];
+    const d = new THREE.Vector3(foot[0] - top[0], -top[1], foot[2] - top[2]).normalize();
+    const tip = [foot[0] + d.x * under, d.y * under, foot[2] + d.z * under];
+    rod(top, tip, .016, mat.steel);
+    const fl = add(new THREE.CylinderGeometry(.045, .045, .008, 24), mat.ember, [foot[0], .004, foot[2]]);
+    probes.push(tip);
+  }
+  add(new THREE.TorusGeometry(.03, .009, 10, 28), mat.ember, [0, .46, 0]).rotation.x = Math.PI / 2;
+  probes.push([0, -.8, 0]);
+  // probe tips + glow sprites
+  const glowTex = tex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,190,90,1)'); r.addColorStop(.4, 'rgba(242,106,27,.55)'); r.addColorStop(1, 'rgba(242,106,27,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+  const probeObjs = probes.map(([x, y, z], i) => {
+    const m = mat.probe.clone();
+    add(new THREE.CylinderGeometry(.007, .004, .05, 12), m, [x, y - .02, z]);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, opacity: 0, blending: THREE.AdditiveBlending }));
+    sp.position.set(x, y - .03, z); sp.scale.setScalar(.1); scene.add(sp);
+    const lbl = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(96, 48, g => { g.fillStyle = 'rgba(42,29,21,.85)'; g.beginPath(); g.roundRect(4, 6, 88, 36, 18); g.fill(); g.fillStyle = '#F3EBE2'; g.font = '800 24px "Plus Jakarta Sans",sans-serif'; g.textAlign = 'center'; g.fillText('T' + (i + 1), 48, 33); }), transparent: true }));
+    lbl.position.set(x + .07, y - .03, z + .02); lbl.scale.set(.07, .035, 1); scene.add(lbl);
+    return { m, sp };
+  });
+
+  // electrical box (real size 25 x 32 x 12 cm inside)
+  const box = new THREE.Group(); box.position.set(0, 1.0, .112); scene.add(box);
+  rod([0, .88, .03], [0, 1.12, .03], .006, mat.steel);
+  [.9, 1.1].forEach(y => add(new THREE.TorusGeometry(.029, .004, 8, 28), mat.steel, [0, y, 0]).rotation.x = Math.PI / 2);
+  add(new THREE.BoxGeometry(.09, .28, .012), mat.steel, [0, 0, -.071], box);
+  add(new RoundedBoxGeometry(.27, .34, .13, 4, .012), mat.peatBody, [0, 0, 0], box);
+  add(new RoundedBoxGeometry(.295, .026, .155, 3, .008), mat.ember, [0, .182, .006], box);   // rain hood
+  add(new RoundedBoxGeometry(.276, .022, .136, 2, .006), mat.ember, [0, -.16, 0], box);          // lower band
+
+  // door face: canvas with window, LCD, logo and wordmark
+  const DW = 512, DH = 640, door = document.createElement('canvas'); door.width = DW; door.height = DH;
+  const dg = door.getContext('2d'), doorTex = new THREE.CanvasTexture(door); doorTex.colorSpace = THREE.SRGBColorSpace; doorTex.anisotropy = 8;
+  let logo = null, lcdLines = ['SIGAP  K22', 'MONITOR'];
+  function drawDoor() {
+    const gr = dg.createLinearGradient(0, 0, 0, DH); gr.addColorStop(0, '#FBF7F2'); gr.addColorStop(1, '#EDE3D7');
+    dg.fillStyle = gr; dg.fillRect(0, 0, DW, DH);
+    dg.strokeStyle = '#2A1D15'; dg.lineWidth = 6; dg.strokeRect(3, 3, DW - 6, DH - 6);
+    dg.fillStyle = '#9AA3A8'; [[DW - 14, 90], [DW - 14, 500]].forEach(([x, y]) => dg.fillRect(x - 6, y, 12, 60));   // hinges, right side
+    dg.fillStyle = '#2A1D15'; dg.beginPath(); dg.roundRect(26, 300, 16, 70, 8); dg.fill();                         // latch, left side
+    dg.fillStyle = '#0E1318'; dg.beginPath(); dg.roundRect(86, 56, 340, 190, 22); dg.fill();                      // acrylic window
+    dg.fillStyle = '#1F5D3A'; dg.beginPath(); dg.roundRect(110, 104, 292, 96, 8); dg.fill();                      // LCD glass
+    dg.fillStyle = '#C8F7B0'; dg.font = '700 30px ui-monospace,Menlo,Consolas,monospace'; dg.textBaseline = 'middle';
+    dg.fillText(lcdLines[0].slice(0, 16), 124, 132); dg.fillText(lcdLines[1].slice(0, 16), 124, 174);
+    if (logo) dg.drawImage(logo, 196, 268, 120, 120);
+    dg.fillStyle = '#2A1D15'; dg.textAlign = 'center'; dg.textBaseline = 'alphabetic';
+    dg.font = '800 76px "Plus Jakarta Sans",system-ui,sans-serif'; dg.fillText('SIGAP', DW / 2, 470);
+    dg.fillStyle = '#6B5A4E'; dg.font = '600 21px "Plus Jakarta Sans",system-ui,sans-serif'; dg.fillText('Sistem Isyarat Gambut · Asap & Panas', DW / 2, 506);
+    dg.save(); dg.beginPath(); dg.rect(6, 548, DW - 12, 52); dg.clip();
+    for (let k = 0, x = -60; x < DW + 60; x += 44, k++) { dg.fillStyle = k % 2 ? '#F26A1B' : '#2A1D15'; dg.beginPath(); dg.moveTo(x, 548); dg.lineTo(x + 44, 548); dg.lineTo(x + 8, 600); dg.lineTo(x - 36, 600); dg.fill(); }
+    dg.restore();
+    dg.fillStyle = '#6B5A4E'; dg.font = '700 18px "Plus Jakarta Sans",system-ui,sans-serif'; dg.fillText('MS4000 · KELOMPOK 22 · ITB', DW / 2, 626);
+    dg.textAlign = 'left'; doorTex.needsUpdate = true;
+  }
+  const img = new Image(); img.onload = () => { logo = img; drawDoor(); };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(document.getElementById('logoA').innerHTML.trim());
+  drawDoor(); document.fonts && document.fonts.ready.then(drawDoor);
+  add(new THREE.PlaneGeometry(.25, .3125), M(0xffffff, { map: doorTex, roughness: .45 }), [0, .01, .0661], box, false);
+  const glass = add(new THREE.PlaneGeometry(.166, .093), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: .12, roughness: .04, metalness: 0, clearcoat: 1 }), [0, .0925, .0675], box, false);
+
+  // pilot lamps and bell on the hood
+  const lampG = M(0x1E3B2A, { emissive: 0x3DFF8A, emissiveIntensity: 0, roughness: .2, transparent: true, opacity: .95 });
+  const lampR = M(0x5A2420, { emissive: 0xFF3B2E, emissiveIntensity: 0, roughness: .2, transparent: true, opacity: .95 });
+  [[-.085, lampG], [-.035, lampR]].forEach(([x, m]) => {
+    add(new THREE.CylinderGeometry(.021, .023, .014, 24), mat.chrome, [x, .202, .01], box);
+    add(new THREE.SphereGeometry(.018, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), m, [x, .209, .01], box);
+  });
+  const bell = new THREE.Group(); bell.position.set(.07, .245, .01); box.add(bell);
+  add(new THREE.CylinderGeometry(.004, .004, .05, 8), mat.steel, [.07, .218, .01], box);
+  const prof = [[0, .0], [.012, -.002], [.02, -.012], [.026, -.026], [.034, -.04], [.036, -.044], [0, -.044]].map(([r, y]) => new THREE.Vector2(r, y));
+  add(new THREE.LatheGeometry(prof, 32), mat.gold, [0, 0, 0], bell);
+  add(new RoundedBoxGeometry(.034, .024, .022, 2, .004), M(0x1b2836, { roughness: .5 }), [.118, .207, .01], box);   // servo
+  add(new THREE.CylinderGeometry(.008, .008, .014, 12), mat.rubber, [-.09, -.177, 0], box);   // solar gland
+  add(new THREE.CylinderGeometry(.009, .009, .014, 12), mat.rubber, [0, -.177, 0], box);      // probe gland
+
+  // MQ-2 smoke chamber under the right side
+  const ventTex = tex(128, 64, g => { g.fillStyle = '#4b5258'; g.fillRect(0, 0, 128, 64); g.fillStyle = '#121518'; for (let y = 10; y < 64; y += 14) for (let x = 6 + (y % 28 ? 7 : 0); x < 128; x += 14) { g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); } });
+  ventTex.wrapS = THREE.RepeatWrapping;
+  add(new THREE.CylinderGeometry(.03, .03, .055, 28, 1, false), M(0xffffff, { map: ventTex, roughness: .5, metalness: .5 }), [.075, -.198, .01], box);
+  add(new THREE.CylinderGeometry(.033, .033, .008, 28), mat.ember, [.075, -.228, .01], box);
+
+  // four switches on the right wall + labels + tamper outline
+  const swPlate = add(new RoundedBoxGeometry(.008, .19, .08, 2, .003), M(0x1a120d, { roughness: .6 }), [.139, 0, 0], box);
+  const tamper = add(new RoundedBoxGeometry(.006, .205, .095, 2, .004), M(0xff2a1f, { emissive: 0xff2a1f, emissiveIntensity: 2 }), [.1365, 0, 0], box, false);
+  tamper.visible = false;
+  const swLbl = tex(64, 376, g => { g.fillStyle = '#F3EBE2'; g.font = '800 24px "Plus Jakarta Sans",sans-serif'; g.textBaseline = 'middle'; ['S1', 'S2', 'S3', 'S4'].forEach((t, i) => g.fillText(t, 10, (.088 - (.066 - i * .044)) / .176 * 376)); });
+  const lp = add(new THREE.PlaneGeometry(.03, .176), new THREE.MeshBasicMaterial({ map: swLbl, transparent: true }), [.1436, 0, .022], box, false);
+  lp.rotation.y = Math.PI / 2;
+  const levers = [0, 1, 2, 3].map(i => {
+    const y = .066 - i * .044;
+    const base = add(new THREE.CylinderGeometry(.01, .01, .008, 20), mat.chrome, [.146, y, -.01], box); base.rotation.z = Math.PI / 2;
+    const pv = new THREE.Group(); pv.position.set(.15, y, -.01); box.add(pv);
+    add(new THREE.CylinderGeometry(.0028, .0035, .026, 10), mat.chrome, [.013, 0, 0], pv).rotation.z = Math.PI / 2;
+    add(new THREE.SphereGeometry(.0048, 12, 8), i ? mat.ash : mat.ember, [.026, 0, 0], pv);
+    return pv;
+  });
+
+  // solar panel on the pole top
+  const sol = new THREE.Group(); sol.position.set(0, 1.46, 0); sol.rotation.x = -.32; scene.add(sol);
+  rod([0, 1.42, 0], [0, 1.46, 0], .02, mat.steel);
+  add(new THREE.BoxGeometry(.54, .024, .38), mat.alu, [0, 0, 0], sol);
+  const cells = tex(512, 360, g => {
+    g.fillStyle = '#0c1a33'; g.fillRect(0, 0, 512, 360);
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) {
+      const x = 8 + c * 83.5, y = 8 + r * 87;
+      const gr = g.createLinearGradient(x, y, x + 80, y + 84); gr.addColorStop(0, '#1d3a6b'); gr.addColorStop(1, '#0f2246');
+      g.fillStyle = gr; g.fillRect(x, y, 80, 84); g.fillStyle = 'rgba(210,220,235,.55)'; g.fillRect(x + 26, y, 2, 84); g.fillRect(x + 54, y, 2, 84);
+    }
+  });
+  add(new THREE.PlaneGeometry(.52, .36), new THREE.MeshPhysicalMaterial({ map: cells, roughness: .15, metalness: .3, clearcoat: 1, clearcoatRoughness: .05 }), [0, .0125, 0], sol, false).rotation.x = -Math.PI / 2;
+
+  // cables
+  const cable = (pts, r = .0045) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 48, r, 8), mat.rubber);
+  cable([[-.05, 1.44, -.02], [-.13, 1.36, .05], [-.16, 1.05, .11], [-.13, .84, .112], [-.09, .815, .112]]);
+  cable([[0, .815, .112], [0, .74, .08], [.028, .6, .03], [.028, .3, .03], [.028, .0, .03], [.028, -.12, .03]]);
+
+  // smoke puffs from the MQ-2 chamber
+  const smokeTex = tex(64, 64, g => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(225,220,214,.9)'); r.addColorStop(1, 'rgba(225,220,214,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+  const puffs = [0, 1, 2, 3, 4].map(i => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, transparent: true, depthWrite: false, opacity: 0 })); s.userData.ph = i / 5; scene.add(s); return s; });
+  const puffOrigin = new THREE.Vector3(.075, .77, .122);
+
+  // camera views
+  const VIEWS = {
+    all: [[2.3, 1.35, 3.0], [0, .38, 0], 'Seluruh node: panel surya, kotak listrik, tiang dan kaki berisi probe di dalam gambut.'],
+    solar: [[.55, 2.0, .95], [0, 1.45, 0], 'Panel surya mengisi aki 12 V lewat pengendali MPPT di dalam kotak.'],
+    top: [[.22, 1.36, .78], [0, 1.2, .13], 'Lampu hijau = aman, lampu merah = alarm atau dibungkam. Lonceng dipukul servo.'],
+    door: [[.08, 1.08, .75], [0, 1.03, .11], 'LCD di balik jendela akrilik: suhu, asap dan status node.'],
+    sw: [[.62, 1.02, .22], [.13, 1.0, .11], 'Empat sakelar di dinding kanan: S1 membungkam lonceng, S2–S4 kode reset. Salah pakai dikirim sebagai gangguan.'],
+    smoke: [[.42, .6, .5], [.07, .8, .12], 'Sensor asap MQ-2 di ruang berventilasi di bawah kotak.'],
+    probe: [[1.35, .15, 1.5], [.15, -.3, .15], 'Empat probe suhu NTC di ujung kaki dan tiang, di kedalaman berbeda di dalam gambut.'],
+  };
+  const NAMES = { all: 'Utuh', solar: 'Panel surya', top: 'Lampu & lonceng', door: 'Layar', sw: 'Sakelar', smoke: 'Sensor asap', probe: 'Probe' };
+  const cap = document.getElementById('m3cap'), vbox = document.getElementById('m3views');
+  vbox.innerHTML = Object.keys(VIEWS).map(k => `<button data-v="${k}">${NAMES[k]}</button>`).join('');
+  let tw = null;
+  function go(k) {
+    const [p, t, c] = VIEWS[k]; cap.textContent = k === 'all' ? '' : c; cap.hidden = k === 'all';
+    tw = { p0: cam.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(...p), t1: new THREE.Vector3(...t), s: performance.now() };
+    controls.autoRotate = k === 'all';
+    vbox.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === k));
+  }
+  vbox.addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.v); });
+  controls.addEventListener('start', () => { tw = null; controls.autoRotate = false; });
+  cam.position.set(...VIEWS.all[0]); controls.target.set(...VIEWS.all[1]); go('all'); tw = null;
+
+  function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  new ResizeObserver(resize).observe(stage); resize();
+
+  let lastLcd = '';
+  function tick(now) {
+    if (tw) {
+      const k = Math.min(1, (now - tw.s) / 1000), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      cam.position.lerpVectors(tw.p0, tw.p1, e); controls.target.lerpVectors(tw.t0, tw.t1, e); if (k >= 1) tw = null;
+    }
+    const s = latest;
+    if (s) {
+      const S = s.S;
+      lampG.emissiveIntensity += ((S.lampG ? 2.6 : 0) - lampG.emissiveIntensity) * .3;
+      lampR.emissiveIntensity += ((S.lampR ? 3 : 0) - lampR.emissiveIntensity) * .3;
+      bell.rotation.z = S.bell ? Math.sin(now / 45) * .35 : bell.rotation.z * .85;
+      levers.forEach((pv, i) => { const tgt = S.sw[i] ? .55 : -.55; pv.rotation.z += (tgt - pv.rotation.z) * .25; });
+      tamper.visible = !!s.tOn && Math.floor(now / 400) % 2 === 0;
+      probeObjs.forEach((o, i) => {
+        const a = Math.max(0, Math.min(.85, ((S.T[i] ?? 0) - (S.Tb[i] ?? 0) - 2) / 30));
+        o.m.emissiveIntensity = a * 4; o.sp.material.opacity = a; o.sp.scale.setScalar(.08 + a * .35);
+      });
+      const smoky = (S.smk - S.smkBase) >= 60;
+      puffs.forEach(p => {
+        const ph = ((now / 2600) + p.userData.ph) % 1;
+        p.position.copy(puffOrigin).add(new THREE.Vector3(-ph * .05, -ph * .02 + ph * ph * .35, 0));
+        p.material.opacity = smoky ? (1 - ph) * .75 : p.material.opacity * .9; p.scale.setScalar(.04 + ph * .16);
+      });
+      const key = s.l1 + '|' + s.l2;
+      if (key !== lastLcd) { lastLcd = key; lcdLines = [s.l1, s.l2]; drawDoor(); }
+    }
+    controls.update(); renderer.render(scene, cam);
+  }
+  let running = false;
+  new IntersectionObserver(([en]) => {
+    const on = en.isIntersecting && !document.hidden;
+    if (on !== running) { running = on; renderer.setAnimationLoop(on ? tick : null); }
+  }).observe(stage);
+  document.getElementById('m3load').remove();
+  stage.dataset.ready = '1';
+}
+
+const io = new IntersectionObserver(([en]) => {
+  if (!en.isIntersecting) return;
+  io.disconnect();
+  build().catch(err => { document.getElementById('m3load').textContent = 'Model 3D tidak bisa dimuat di perangkat ini.'; console.error(err); });
+}, { rootMargin: '300px' });
+io.observe(stage);
 </script>
 </body>
 </html>
