@@ -72,6 +72,7 @@ button{font:inherit}
 /* 3D pane */
 .m3stage{position:relative;aspect-ratio:600/520;border-radius:12px;overflow:hidden;background:radial-gradient(120% 90% at 50% 20%,light-dark(#FFF8EF,#2b2018),light-dark(#E6D9CA,#120D0A))}
 .m3stage canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}.m3stage canvas:active{cursor:grabbing}
+.m3haze{position:absolute;inset:0;pointer-events:none;opacity:0;background:linear-gradient(0deg,rgba(150,118,78,.75),rgba(185,158,115,.45) 45%,rgba(205,185,150,.3));mix-blend-mode:multiply;transition:opacity .8s}
 .m3load{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-weight:600;text-align:center;padding:12px}
 .m3cap{position:absolute;left:10px;right:10px;bottom:8px;margin:0;background:rgba(42,29,21,.85);color:#F3EBE2;border-radius:10px;padding:7px 11px;font-size:13.5px;font-weight:600;pointer-events:none}
 .m3views{display:flex;flex-wrap:wrap;gap:6px}.m3views button{font:700 13px "Plus Jakarta Sans",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 12px;cursor:pointer;min-height:34px}
@@ -114,6 +115,48 @@ button{font:inherit}
 .steps{list-style:none;padding:0;margin:0;display:grid;gap:12px}.steps li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}.steps b{display:block;font-size:18px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips span{border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:14px;font-weight:600}
 footer{color:var(--muted);font-size:14px}
+
+/* polish */
+:root{--shadow:0 1px 2px rgba(42,29,21,.05),0 14px 36px -18px rgba(42,29,21,.25);--r:20px}
+@media (prefers-color-scheme:dark){:root{--shadow:0 1px 0 rgba(255,255,255,.03),0 18px 40px -22px rgba(0,0,0,.8)}}
+.card,.figs div{border-radius:var(--r);box-shadow:var(--shadow);border-color:color-mix(in srgb,var(--line) 75%,transparent)}
+.card{padding:20px 22px}.pane{border-radius:22px;box-shadow:var(--shadow);border-color:color-mix(in srgb,var(--line) 75%,transparent)}
+.eyebrow{display:block;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ember);margin-bottom:6px}
+h2{letter-spacing:-.015em}.lead{line-height:1.6}
+.figs div{position:relative;overflow:hidden;padding-left:16px}.figs div::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--acc,var(--ok));transition:background .3s}
+.bar{height:12px;border-radius:99px;box-shadow:inset 0 1px 2px rgba(0,0,0,.08)}.bar i{border-radius:99px}.row{padding:12px 0}
+.hint{border:1px dashed light-dark(#E2C35A,#6B5A20)}
+.log li{border-color:color-mix(in srgb,var(--line) 70%,transparent)}
+/* switch panel */
+.swplate{background:linear-gradient(180deg,#241913,#16100C);border-radius:18px;padding:16px 12px 12px;box-shadow:inset 0 2px 10px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.04)}
+.sw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.swb{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px 10px;border-radius:14px;color:#F3EBE2;cursor:default;touch-action:none;transition:background .2s}
+.sim .swb{cursor:pointer}.sim .swb:hover{background:rgba(255,255,255,.05)}.swb:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
+.swname{font-weight:800;font-size:15px;letter-spacing:.04em}
+.tog{position:relative;width:34px;height:70px;border-radius:17px;background:linear-gradient(180deg,#0b0807,#2b211b);box-shadow:inset 0 2px 5px rgba(0,0,0,.8),0 0 0 2px #3a2c22}
+.lev{position:absolute;left:5px;width:24px;height:30px;border-radius:12px;top:35px;background:linear-gradient(90deg,#9aa1a7,#e9ecef 45%,#8d949a);box-shadow:0 3px 6px rgba(0,0,0,.5);transition:top .22s cubic-bezier(.3,1.4,.5,1)}
+.lev::after{content:"";position:absolute;left:7px;top:4px;width:10px;height:10px;border-radius:50%;background:#C9CED2}
+.swb.on .lev{top:5px}.swb[data-sw="0"] .lev::after{background:#F26A1B}.swb.on .lev::after{box-shadow:0 0 10px 2px rgba(242,106,27,.8);background:#FFB547}
+.swst{font:800 12px ui-monospace,Menlo,monospace;padding:2px 8px;border-radius:99px;background:#2E231B;color:#B9AA9C}.swb.on .swst{background:#F26A1B;color:#2A1D15}
+.swrole{font-size:12px;color:#B9AA9C;font-weight:600}
+.flow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 10px;margin-top:12px;padding:10px 14px;border-radius:14px;background:light-dark(#F7F1EA,#1C1510);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);font-weight:700;font-size:14.5px}
+.flowdot{width:10px;height:10px;border-radius:50%;background:var(--fc,var(--ok))}.flow.blink .flowdot{animation:pulse .9s infinite}
+.flowbar{grid-column:1/-1;height:6px;border-radius:99px;background:light-dark(#EADFD3,#2E231B);overflow:hidden}.flowbar i{display:block;height:100%;width:0;background:var(--fc,var(--ok));transition:width .3s}.flow.nobar .flowbar{display:none}
+.outs2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.lamp{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 10px;padding:10px 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.lamp b{font-size:13.5px;line-height:1.2}.lamp small{grid-column:2;color:var(--muted);font-size:12px;font-weight:700}
+.bulb{grid-row:span 2;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:light-dark(#E6DCD1,#2E231B);transition:background .15s,box-shadow .15s}
+.lamp.g.on .bulb{background:#3DBB72;box-shadow:0 0 18px 3px rgba(61,187,114,.6)}.lamp.r.on .bulb{background:#FF4A3D;box-shadow:0 0 18px 3px rgba(255,74,61,.6)}
+.lamp.b .bulb svg{width:16px;height:16px;fill:var(--muted)}.lamp.b.on .bulb{background:#E8B23A;box-shadow:0 0 18px 3px rgba(232,178,58,.55)}.lamp.b.on .bulb svg{fill:#2A1D15;animation:shake .25s linear infinite}
+.lamp.on small{color:var(--ink)}
+.lcdwrap{margin-top:12px;background:#0E1318;border-radius:14px;padding:10px;position:relative}
+.lcd{margin:0;background:#1F5D3A;color:#C8F7B0;border-radius:6px;padding:8px 12px;font:700 16px/1.45 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;white-space:pre;min-height:3.4em;box-shadow:inset 0 0 18px rgba(0,0,0,.45);overflow-x:auto}
+.lcd.dark{background:#0D1A12}.lcdlbl{position:absolute;right:14px;top:-9px;font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--muted);background:var(--card);padding:0 6px;border-radius:6px}
+@media(max-width:520px){.outs2{grid-template-columns:minmax(0,1fr)}.tog{height:62px}.swb.on .lev{top:5px}.lev{top:27px}}
+/* 2D haze */
+.plume{transform-box:fill-box;transform-origin:50% 100%;animation:plume 7s linear infinite}
+@keyframes plume{0%{transform:translate(0,30px) scale(.5,.4);opacity:0}15%{opacity:.95}100%{transform:translate(46px,-150px) scale(1.7,1.5);opacity:0}}
+.gsmoke{animation:gdrift 14s linear infinite alternate}@keyframes gdrift{0%{transform:translateX(-30px)}100%{transform:translateX(40px)}}
 </style>
 </head>
 <body class="sim">
@@ -141,7 +184,9 @@ footer{color:var(--muted);font-size:14px}
 <div class="vgrid" id="vgrid" data-v="2d">
 <figure class="pane p2d"><h3 data-i="tab2d"></h3>
 <svg class="scene" id="scene" viewBox="0 0 600 520" role="img" aria-label="SIGAP">
-<defs><radialGradient id="fireglow"><stop offset="0" stop-color="#FFB547" stop-opacity=".9"/><stop offset="1" stop-color="#F26A1B" stop-opacity="0"/></radialGradient></defs>
+<defs><linearGradient id="hazeg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9B48E" stop-opacity=".55"/><stop offset=".7" stop-color="#B39468" stop-opacity=".85"/><stop offset="1" stop-color="#8F7350" stop-opacity=".95"/></linearGradient>
+<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter><filter id="soft2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+<radialGradient id="fireglow"><stop offset="0" stop-color="#FFB547" stop-opacity=".9"/><stop offset="1" stop-color="#F26A1B" stop-opacity="0"/></radialGradient></defs>
 <rect width="600" height="262" fill="var(--sky)"/>
 <rect id="skyfire" width="600" height="262" fill="#F26A1B" opacity="0"/>
 <g fill="#3B2A1F"><path d="M0 262 Q150 254 300 262 T600 262 V520 H0Z"/></g>
@@ -162,14 +207,20 @@ footer{color:var(--muted);font-size:14px}
 <g id="tmark"><rect x="349" y="107" width="26" height="54" rx="5" fill="none" stroke="#FF3B30" stroke-width="3"/><path d="M392 120 l13 24 h-26Z" fill="#FF3B30" stroke="#2A1D15" stroke-width="1.5"/><text x="392" y="141" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">!</text></g>
 <g id="ping"><circle class="ring" cx="354" cy="64" r="26" style="transform-origin:354px 64px"/><circle class="ring" cx="354" cy="64" r="44" style="transform-origin:354px 64px;animation-delay:.2s"/></g>
 <g class="smoke" fill="#B9B2AA"><ellipse cx="333" cy="150" rx="12" ry="8"/><ellipse cx="333" cy="150" rx="14" ry="9"/><ellipse cx="333" cy="150" rx="11" ry="7"/></g>
-<g class="haze" id="haze" fill="#A39A91" opacity="0"><ellipse cx="80" cy="236" rx="70" ry="20"/><ellipse cx="200" cy="226" rx="90" ry="24"/><ellipse cx="330" cy="238" rx="80" ry="20"/><ellipse cx="450" cy="224" rx="95" ry="26"/><ellipse cx="560" cy="236" rx="70" ry="18"/><ellipse cx="140" cy="200" rx="60" ry="18"/><ellipse cx="400" cy="196" rx="70" ry="20"/></g>
+<g id="haze" opacity="0">
+<rect width="600" height="268" fill="url(#hazeg)"/>
+<circle id="hazesun" cx="478" cy="66" r="18" fill="#D9542A" opacity=".85" filter="url(#soft2)"/>
+<g filter="url(#soft)" fill="#857664" opacity=".75"><path class="plume" d="M68 262 C64 230 48 210 52 180 C54 160 32 140 36 116 L124 116 C120 144 102 160 104 182 C108 210 92 232 88 262Z" style="animation-delay:-1s"/><path class="plume" d="M158 262 C154 230 138 210 142 180 C144 160 122 140 126 116 L214 116 C210 144 192 160 194 182 C198 210 182 232 178 262Z" style="animation-delay:-3.5s;animation-duration:8s"/><path class="plume" d="M428 262 C424 230 408 210 412 180 C414 160 392 140 396 116 L484 116 C480 144 462 160 464 182 C468 210 452 232 448 262Z" style="animation-delay:-5s"/><path class="plume" d="M538 262 C534 230 518 210 522 180 C524 160 502 140 506 116 L594 116 C590 144 572 160 574 182 C578 210 562 232 558 262Z" style="animation-delay:-2.2s;animation-duration:9s"/></g>
+<g filter="url(#soft)" fill="#9C8B76" opacity=".9"><ellipse class="gsmoke" cx="120" cy="250" rx="140" ry="16"/><ellipse class="gsmoke" cx="460" cy="252" rx="160" ry="15" style="animation-delay:-6s"/><ellipse class="gsmoke" cx="300" cy="240" rx="120" ry="12" style="animation-delay:-3s"/></g>
+</g>
+<g id="plumeF" opacity="0" filter="url(#soft)" fill="#5E5248"><path class="plume" d="M-10 262 C-14 230 -30 210 -26 180 C-24 160 -46 140 -42 116 L46 116 C42 144 24 160 26 182 C30 210 14 232 10 262Z" style="animation-duration:5s"/><path class="plume" d="M0 262 C-4 230 -20 210 -16 180 C-14 160 -36 140 -32 116 L56 116 C52 144 34 160 36 182 C40 210 24 232 20 262Z" style="animation-duration:6s;animation-delay:-2.5s"/></g>
 <g id="fire"></g>
 <g id="swhits"><rect class="swhit" data-sw="0" x="350" y="110" width="32" height="11"/><rect class="swhit" data-sw="1" x="350" y="121" width="32" height="11"/><rect class="swhit" data-sw="2" x="350" y="132" width="32" height="11"/><rect class="swhit" data-sw="3" x="350" y="143" width="32" height="11"/></g>
 <text x="20" y="300" font-size="12" fill="#CDBFB2" font-weight="600" data-i="peat"></text>
 </svg>
 </figure>
 <figure class="pane p3d"><h3 data-i="tab3d"></h3>
-<div class="m3stage" id="m3stage"><canvas id="m3c" aria-label="SIGAP 3D"></canvas><div class="m3load" id="m3load" data-i="m3load"></div><p class="m3cap" id="m3cap" hidden></p></div>
+<div class="m3stage" id="m3stage"><canvas id="m3c" aria-label="SIGAP 3D"></canvas><div class="m3haze" id="m3haze"></div><div class="m3load" id="m3load" data-i="m3load"></div><p class="m3cap" id="m3cap" hidden></p></div>
 <div class="m3views" id="m3views"></div>
 <p class="m3note" data-i="m3note"></p>
 </figure>
@@ -178,7 +229,7 @@ footer{color:var(--muted);font-size:14px}
 </div></section>
 
 <section class="band" id="sensors" style="padding-top:0"><div class="wrap">
-<h2 data-i="sensH"></h2><p class="lead" data-i="sensL"></p>
+<span class="eyebrow" data-i="eySens"></span><h2 data-i="sensH"></h2><p class="lead" data-i="sensL"></p>
 <p class="hint" data-i="sensHint"></p>
 <div class="grid2">
 <div class="card"><div id="trows"></div><div class="key"><span style="--c:var(--ink);opacity:.7" data-i="keyBase"></span><span style="--c:var(--bad)" data-i="key50"></span></div></div>
@@ -189,12 +240,13 @@ footer{color:var(--muted);font-size:14px}
 </div></section>
 
 <section class="band" id="panel" style="padding-top:0"><div class="wrap grid2">
-<div class="card"><h2 style="font-size:22px" data-i="swH"></h2><p class="lead" style="margin-bottom:10px" data-i="swL"></p>
+<div class="card"><span class="eyebrow" data-i="eyCtl"></span><h2 style="font-size:24px" data-i="swH"></h2><p class="lead" style="margin-bottom:12px" data-i="swL"></p>
 <p class="hint" data-i="swHint"></p>
-<div class="sw" id="sw"></div>
-<div class="outs"><span class="pill" id="oG"></span><span class="pill" id="oR"></span><span class="pill" id="oB"></span></div>
-<div class="lcd num" id="lcd"></div></div>
-<div class="card"><h2 style="font-size:22px" data-i="pwH"></h2><p class="lead" style="margin-bottom:6px" data-i="pwL"></p>
+<div class="swplate"><div class="sw" id="sw"></div></div>
+<div class="flow nobar" id="flow"><span class="flowdot"></span><span id="flowT"></span><b id="flowN" class="num"></b><div class="flowbar"><i id="flowBar"></i></div></div>
+<div class="outs2"><div class="lamp g" id="oG"><span class="bulb"></span><b data-i="lampG"></b><small></small></div><div class="lamp r" id="oR"><span class="bulb"></span><b data-i="lampR"></b><small></small></div><div class="lamp b" id="oB"><span class="bulb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a1.5 1.5 0 0 1 1.5 1.5v.7A6.5 6.5 0 0 1 18.5 10.5V15l2 2.5v1H3.5v-1l2-2.5v-4.5A6.5 6.5 0 0 1 10.5 4.2v-.7A1.5 1.5 0 0 1 12 2zm-2.5 18h5a2.5 2.5 0 0 1-5 0z"/></svg></span><b data-i="bellO"></b><small></small></div></div>
+<div class="lcdwrap"><span class="lcdlbl">LCD 16×2</span><div class="lcd num" id="lcd"></div></div></div>
+<div class="card"><span class="eyebrow" data-i="eyPw"></span><h2 style="font-size:24px" data-i="pwH"></h2><p class="lead" style="margin-bottom:6px" data-i="pwL"></p>
 <p class="hint" data-i="pwHint"></p>
 <div class="gauge slider" id="gauge" data-k="V" tabindex="0" role="slider"><i id="vneedle"></i><b class="thumb" id="vthumb"></b></div>
 <div class="ticks num"><span style="left:11.4%">10,5</span><span style="left:40.9%">11,8</span><span style="left:59%">12,6</span><span style="left:86.4%">13,8 V</span></div>
@@ -204,7 +256,7 @@ footer{color:var(--muted);font-size:14px}
 </div></section>
 
 <section class="band" id="events" style="padding-top:0"><div class="wrap card">
-<h2 style="font-size:22px" data-i="logH"></h2><p class="lead" style="margin-bottom:8px" data-i="logL"></p>
+<span class="eyebrow" data-i="eyLog"></span><h2 style="font-size:24px" data-i="logH"></h2><p class="lead" style="margin-bottom:8px" data-i="logL"></p>
 <ul class="log" id="log"></ul>
 </div></section>
 
@@ -284,7 +336,11 @@ id: {
       REARM_END:'Pemantauan penuh lagi', CLEAR:'Aman lagi dengan sendirinya', LOWBAT:'Aki rendah', BAT_OK:'Aki pulih', LOAD_CUT:'Pengontrol surya memutus beban', HEARTBEAT:'Laporan berkala',
       TAMPER:'Gangguan sakelar', S2_DECOY:'S2 dimainkan tanpa kode', CODE_NO_ALARM:'Kode dimasukkan padahal tidak ada alarm', CODE_NOT_SILENCED:'Kode dimasukkan sebelum S1 membungkam',
       CODE_WHILE_S1_ON:'Kode dimasukkan saat S1 masih ON', CODE_AFTER_RESET:'Kode diulang setelah reset', CODE_LEFT_ON:'Sakelar kode dibiarkan ON', CODE_PRESET:'Sakelar kode sudah ON sebelumnya', CODE_GUESSING:'Kode reset ditebak-tebak'},
-  liveSw:'Mode langsung: posisi sakelar mengikuti node.'
+  liveSw:'Mode langsung: posisi sakelar mengikuti node.',
+  eySens:'Pemantauan', eyCtl:'Kendali', eyPw:'Energi', eyLog:'Riwayat', swRole:['Bungkam','Kode','Kode','Kode'],
+  flowIdle:'Siaga. Sakelar tidak perlu disentuh.', flowAlarm:'Alarm! Naikkan S1 untuk membungkam lonceng.',
+  flowSil:'Dibungkam. Turunkan S1 lagi untuk membuka jendela kode 20 detik.', flowWin:'Jendela kode terbuka, masukkan kode sekarang',
+  flowRestore:'Reset berhasil. Kembalikan S3 dan S4 ke OFF.', flowRearm:'Jeda setelah reset', flowOff:'Node mati, sakelar tidak dibaca.'
 },
 en: {
   node:'Node K22', calm:'Reset demo', badge:'Node status', tamperBar:'TAMPER',
@@ -333,7 +389,11 @@ en: {
       REARM_END:'Full monitoring again', CLEAR:'Cleared by itself', LOWBAT:'Battery low', BAT_OK:'Battery recovered', LOAD_CUT:'Solar controller cut the load', HEARTBEAT:'Periodic report',
       TAMPER:'Switch tampering', S2_DECOY:'S2 used without the code', CODE_NO_ALARM:'Code entered with no alarm', CODE_NOT_SILENCED:'Code entered before S1 silenced',
       CODE_WHILE_S1_ON:'Code entered while S1 still ON', CODE_AFTER_RESET:'Code repeated after reset', CODE_LEFT_ON:'Code switches left ON', CODE_PRESET:'Code switches were already ON', CODE_GUESSING:'Reset code being guessed'},
-  liveSw:'Live mode: switch positions follow the node.'
+  liveSw:'Live mode: switch positions follow the node.',
+  eySens:'Monitoring', eyCtl:'Control', eyPw:'Energy', eyLog:'History', swRole:['Silence','Code','Code','Code'],
+  flowIdle:'Standby. No switch needed.', flowAlarm:'Alarm! Raise S1 to silence the bell.',
+  flowSil:'Silenced. Lower S1 again to open the 20-second code window.', flowWin:'Code window open, enter the code now',
+  flowRestore:'Reset done. Put S3 and S4 back OFF.', flowRearm:'Post-reset delay', flowOff:'Node off, switches are not read.'
 }};
 const TAMPERS = ['TAMPER','S2_DECOY','CODE_NO_ALARM','CODE_NOT_SILENCED','CODE_WHILE_S1_ON','CODE_AFTER_RESET','CODE_LEFT_ON','CODE_PRESET','CODE_GUESSING'];
 let lang = 'id';
@@ -489,6 +549,7 @@ function step(dt) {
   S.src = sim.src === 3 ? 'BOTH' : sim.src === 1 ? 'SMOKE' : sim.src === 2 ? 'HEAT' : '';
   S.rearm = sim.rearm ? Math.max(0, Math.ceil((DEMO.rearm - (now - sim.rearmStart)) / 1000)) : 0;
   S.win = sim.resetWin ? Math.max(0, Math.ceil((DEMO.win - (now - sim.winStart)) / 1000)) : 0;
+  S.restore = sim.restoreWin && !allCodeOff() ? 1 : 0;
   S.lampG = S.state === 'MONITOR' ? 1 : 0;
   S.lampR = S.state === 'ALARM' ? (now % 1000 < 500 ? 1 : 0) : S.state === 'SILENCED' ? 1 : 0;
   const ta = now - sim.alarmStart;
@@ -502,7 +563,7 @@ function buildRows() {
   $('trows').innerHTML = [0, 1, 2, 3].map(i => `<div class="row"><span class="n">T${i + 1}</span><div class="bar slider" data-k="T${i}" tabindex="0" role="slider" aria-label="T${i + 1}"><i></i><em></em><u></u><b class="thumb"></b></div><span class="v num"><span class="val"></span><small></small></span></div>`).join('');
   $('srow').innerHTML = `<div class="row"><span class="n">${esc(t('smoke'))}</span><div class="bar slider" data-k="smk" tabindex="0" role="slider" aria-label="${esc(t('smoke'))}"><i></i><u></u><b class="thumb"></b></div><span class="v num"><span class="val"></span><small></small></span></div>`;
   document.querySelectorAll('.slider').forEach(bindSlider);
-  $('sw').innerHTML = [0, 1, 2, 3].map(i => `<button class="swb" data-sw="${i}" role="switch" aria-checked="false"><b>S${i + 1}</b><span class="knob"></span><small></small></button>`).join('');
+  $('sw').innerHTML = [0, 1, 2, 3].map(i => `<button class="swb" data-sw="${i}" role="switch" aria-checked="false" aria-label="S${i + 1}"><span class="swname">S${i + 1}</span><span class="tog"><span class="lev"></span></span><span class="swst">OFF</span><span class="swrole">${esc(t('swRole')[i])}</span></button>`).join('');
   document.querySelectorAll('.swb').forEach(bindSwitch);
 }
 function getK(k) { return k === 'smk' ? sim.smkSet : k === 'V' ? sim.Vset : sim.Tset[+k[1]]; }
@@ -621,10 +682,22 @@ function render() {
   // switches + outputs
   document.querySelectorAll('.swb').forEach((b, i) => {
     b.classList.toggle('on', !!S.sw[i]); b.setAttribute('aria-checked', S.sw[i] ? 'true' : 'false'); b.disabled = live;
-    b.querySelector('small').textContent = (S.sw[i] ? 'ON' : 'OFF') + (i === 0 ? ' · ' + t('silence') : '');
+    b.querySelector('.swst').textContent = S.sw[i] ? 'ON' : 'OFF';
   });
-  const pill = (id, on, txt, c) => { const e = $(id); e.textContent = txt + ' ' + (on ? t('on') : t('off')); e.style.background = on ? c : 'transparent'; e.style.color = on ? '#fff' : 'var(--muted)'; e.style.border = '1px solid var(--line)'; };
-  pill('oG', S.lampG, t('lampG'), 'var(--ok)'); pill('oR', S.lampR || S.state === 'ALARM', t('lampR'), 'var(--bad)'); pill('oB', S.bell, t('bellO'), 'var(--ember)');
+  const lamp = (id, on, lit) => { const e = $(id); e.classList.toggle('on', !!lit); e.querySelector('small').textContent = on ? t('on') : t('off'); };
+  lamp('oG', S.lampG, S.lampG); lamp('oR', S.lampR || S.state === 'ALARM', S.lampR); lamp('oB', S.bell, S.bell);
+  const fl = $('flow'); let ft, fn = '', fb = -1, fc = 'var(--ok)', blink = false;
+  if (off) { ft = t('flowOff'); fc = 'var(--off)'; }
+  else if (S.state === 'ALARM') { ft = t('flowAlarm'); fc = 'var(--bad)'; blink = true; }
+  else if (S.state === 'SILENCED' && S.win) { ft = t('flowWin'); fn = S.win + ' s'; fb = S.win / 20; fc = 'var(--ember)'; blink = true; }
+  else if (S.state === 'SILENCED') { ft = t('flowSil'); fc = 'var(--warn)'; }
+  else if (S.restore) { ft = t('flowRestore'); fc = 'var(--warn)'; blink = true; }
+  else if (S.rearm) { ft = t('flowRearm'); fn = S.rearm + ' s'; fb = S.rearm / 60; fc = 'var(--warn)'; }
+  else ft = t('flowIdle');
+  $('flowT').textContent = ft; $('flowN').textContent = fn; fl.style.setProperty('--fc', fc);
+  fl.classList.toggle('nobar', fb < 0); fl.classList.toggle('blink', blink); $('flowBar').style.width = Math.max(0, fb) * 100 + '%';
+  document.querySelector('.figs').style.setProperty('--acc', col);
+  $('lcd').classList.toggle('dark', off);
   const l1 = off ? '' : `T1 ${S.T[0].toFixed(1)} T2 ${S.T[1].toFixed(1)}`;
   const l2 = off ? '' : `${(S.rearm && S.state === 'MONITOR' ? 'REARM' : S.state).padEnd(10)} ${S.V.toFixed(1)}V`;
   $('lcd').textContent = l1 + '\n' + l2; $('lcd1').textContent = l1; $('lcd2').textContent = l2;
@@ -655,7 +728,9 @@ function render() {
   $('fire').innerHTML = F.f ? flames(fx, F.f) : '';
   $('burn').innerHTML = F.f ? `<path d="M${PX[F.hi][0]} ${PX[F.hi][1]} Q${(PX[F.hi][0] + fx) / 2} ${(PX[F.hi][1] + 256) / 2 + 20} ${fx} 262" stroke="#F26A1B" stroke-width="${3 + 6 * F.f}" fill="none" opacity=".45" stroke-linecap="round" stroke-dasharray="2 9"/>` : '';
   $('skyfire').setAttribute('opacity', (F.f * .16).toFixed(2));
-  $('haze').setAttribute('opacity', (F.s * .85).toFixed(2));
+  $('haze').setAttribute('opacity', Math.min(1, F.s * 1.05).toFixed(2));
+  $('hazesun').setAttribute('opacity', clamp((F.s - .3) * 1.6, 0, .9).toFixed(2));
+  $('plumeF').setAttribute('opacity', F.f ? Math.min(1, .5 + F.f * .5).toFixed(2) : '0'); $('plumeF').setAttribute('transform', `translate(${fx} 0)`);
   sc.querySelectorAll('.swhit').forEach(r => r.style.pointerEvents = live ? 'none' : '');
   $('sw2d').innerHTML = S.sw.map((on, i) => { const y = 117 + i * 11; return `<circle cx="363" cy="${y}" r="2.2" fill="#C9D1C4"/><line x1="363" y1="${y}" x2="371" y2="${on ? y - 5 : y + 5}" stroke="${on ? '#F26A1B' : '#9AA3A8'}" stroke-width="2.6" stroke-linecap="round"/>`; }).join('');
   window.sigap3d && window.sigap3d({S, l1, l2, tOn, fire:F, live, off, lang});
@@ -967,7 +1042,7 @@ async function build() {
   const fireG = new THREE.Group(); scene.add(fireG); fireG.visible = false;
   const scorch = add(new THREE.CircleGeometry(.3, 32), new THREE.MeshBasicMaterial({ color: 0x140c07, transparent: true, opacity: 0, depthWrite: false }), [0, .003, 0], fireG, false);
   scorch.rotation.x = -Math.PI / 2;
-  const flameMats = [0xff3d14, 0xff8a1f, 0xffe08a].map(c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const flameMats = [0xff3d14, 0xff8a1f, 0xffe08a].map(c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   const flames = [];
   [[0, 0, 1], [-.09, .05, .7], [.08, -.06, .75], [.05, .09, .55], [-.06, -.08, .6]].forEach(([x, z, s]) => {
     const g = new THREE.Group(); g.position.set(x, 0, z); fireG.add(g);
@@ -976,15 +1051,24 @@ async function build() {
   });
   const fireLight = new THREE.PointLight(0xff7a2a, 0, 2.4); fireLight.position.y = .3; fireG.add(fireLight);
   const emberTex = radial([[0, 'rgba(255,220,140,1)'], [1, 'rgba(255,120,40,0)']]);
-  const sparks = [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: emberTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.userData.ph = i / 8; s.scale.setScalar(.03); fireG.add(s); return s; });
-  const smokeTex = radial([[0, 'rgba(205,198,190,.9)'], [1, 'rgba(205,198,190,0)']]);
+  const sparks = [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: emberTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); s.userData.ph = i / 8; s.scale.setScalar(.03); fireG.add(s); return s; });
+  // smoke: soft lumpy cloud sprites rising from smouldering spots, a low haze band, and scene fog
+  const cloudTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    for (let k = 0; k < 18; k++) { const a = Math.random() * 6.28, r = Math.random() * 30, x = 64 + Math.cos(a) * r, y = 64 + Math.sin(a) * r * .8, R = 18 + Math.random() * 22;
+      const gr = g.createRadialGradient(x, y, 0, x, y, R); gr.addColorStop(0, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const SRC = [[-.55, .25], [.35, -.55], [-.2, -.7], [.7, -.2]];
   const puffs = [];
-  for (let i = 0; i < 22; i++) {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, transparent: true, depthWrite: false, opacity: 0 }));
-    let x, z; do { x = (Math.random() * 2 - 1) * .95; z = (Math.random() * 2 - 1) * .95; } while (x > 0 && z > 0);
-    s.userData = { x, z, ph: Math.random(), sp: .6 + Math.random() * .6, fromFire: i < 6 }; scene.add(s); puffs.push(s);
+  for (let i = 0; i < 40; i++) {
+    const m = new THREE.SpriteMaterial({ map: cloudTex, color: 0x8a7d6c, transparent: true, depthWrite: false, opacity: 0 });
+    const sp = new THREE.Sprite(m); sp.userData = { src: i % 5, ph: Math.random(), sp: .7 + Math.random() * .5, j: [(Math.random() - .5) * .14, (Math.random() - .5) * .14], rot: (Math.random() - .5) * .6 };
+    scene.add(sp); puffs.push(sp);
   }
-  const mqPuffs = [0, 1, 2, 3].map(i => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, transparent: true, depthWrite: false, opacity: 0 })); s.userData.ph = i / 4; scene.add(s); return s; });
+  const bandM = new THREE.MeshBasicMaterial({ map: cloudTex, color: 0x9d8d76, transparent: true, depthWrite: false, opacity: 0, side: THREE.DoubleSide });
+  const band = [0, 1, 2, 3, 4, 5].map(k => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .5), bandM); m.position.set(-.6 + (k % 3) * .6, .14 + (k > 2 ? .12 : 0), -.5 + (k > 2 ? .5 : 0)); m.rotation.y = k * .9; scene.add(m); return m; });
+  scene.fog = new THREE.Fog(0xb39b74, 40, 80);
+  const hazeEl = document.getElementById('m3haze');
+  const mqPuffs = [0, 1, 2, 3].map(i => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: 0xb8b0a6, transparent: true, depthWrite: false, opacity: 0 })); s.userData.ph = i / 4; scene.add(s); return s; });
 
   // ---------- views ----------
   const VIEWS = {
@@ -1063,18 +1147,26 @@ async function build() {
         fireLight.intensity = 1.5 + F.f * 3 + Math.sin(now / 60) * .4;
         sparks.forEach(p => { const ph = ((now / 1600) + p.userData.ph) % 1; p.position.set(Math.sin(p.userData.ph * 20) * .12, ph * .7 * sc, Math.cos(p.userData.ph * 17) * .12); p.material.opacity = 1 - ph; });
       }
-      // smoke over the land and from the MQ-2 chamber
+      // peat-fire haze: plumes from smouldering ground (and the fire), drifting downwind
+      const hz = F.s;
       puffs.forEach(p => {
-        const u = p.userData, ph = ((now / 1000 / (6 / u.sp)) + u.ph) % 1;
-        const fromFire = u.fromFire && F.f > 0, a = fromFire ? Math.max(F.s, .5) : F.s;
-        const bx = fromFire ? SPOT[spot][0] : u.x, bz = fromFire ? SPOT[spot][1] : u.z;
-        p.position.set(bx + ph * .35, .05 + ph * (fromFire ? .9 : .5), bz - ph * .1);
-        p.material.opacity = a > 0 ? a * .55 * Math.sin(ph * Math.PI) : p.material.opacity * .9;
-        p.scale.setScalar(.18 + ph * .5);
+        const u = p.userData, life = 7 / u.sp, ph = ((now / 1000 / life) + u.ph) % 1;
+        const fromFire = u.src === 4 && F.f > 0, a = fromFire ? Math.max(hz, .7) : hz;
+        const [bx, bz] = fromFire ? SPOT[spot] : SRC[u.src % 4];
+        p.position.set(bx + u.j[0] + ph * .55, .02 + ph * (fromFire ? 1.3 : .85) + ph * ph * .2, bz + u.j[1] - ph * .15);
+        p.material.opacity = a > 0 ? a * .5 * Math.pow(Math.sin(ph * Math.PI), .8) : p.material.opacity * .9;
+        p.material.color.setHex(fromFire ? 0x5e5248 : 0x8a7d6c);
+        p.material.rotation = u.rot * now / 1000;
+        p.scale.setScalar(.18 + ph * (fromFire ? 1.1 : .95));
       });
+      bandM.opacity += (hz * .55 - bandM.opacity) * .05;
+      band.forEach((m, k) => { m.position.x = -.6 + (k % 3) * .6 + Math.sin(now / 4000 + k) * .15; });
+      scene.fog.near += ((hz > 0 ? 3.6 - hz * 2.4 : 40) - scene.fog.near) * .05;
+      scene.fog.far += ((hz > 0 ? 9 - hz * 4.5 : 80) - scene.fog.far) * .05;
+      hazeEl.style.opacity = Math.min(.9, hz * .95).toFixed(2);
       const smoky = !off && (S.smk - S.smkBase) >= 60;
       box.getWorldPosition(v3);
-      mqPuffs.forEach(p => { const ph = ((now / 2600) + p.userData.ph) % 1; p.position.set(.075 - ph * .05, .77 - ph * .02 + ph * ph * .35, .122); p.material.opacity = smoky ? (1 - ph) * .75 : p.material.opacity * .9; p.scale.setScalar(.04 + ph * .16); });
+      mqPuffs.forEach(p => { const ph = ((now / 2600) + p.userData.ph) % 1; p.position.set(.075 - ph * .05, .77 - ph * .02 + ph * ph * .35, .122); p.material.opacity = smoky ? (1 - ph) * .9 : p.material.opacity * .9; p.scale.setScalar(.05 + ph * .2); });
       lcdOn = !off;
       const key = (off ? 'off' : '') + s.l1 + '|' + s.l2;
       if (key !== lastLcd) { lastLcd = key; lcdLines = [s.l1 || '', s.l2 || '']; drawDoor(); }
