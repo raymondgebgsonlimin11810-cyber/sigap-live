@@ -153,6 +153,17 @@ h2{letter-spacing:-.015em}.lead{line-height:1.6}
 .lcd{margin:0;background:#1F5D3A;color:#C8F7B0;border-radius:6px;padding:8px 12px;font:700 16px/1.45 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;white-space:pre;min-height:3.4em;box-shadow:inset 0 0 18px rgba(0,0,0,.45);overflow-x:auto}
 .lcd.dark{background:#0D1A12}.lcdlbl{position:absolute;right:14px;top:-9px;font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--muted);background:var(--card);padding:0 6px;border-radius:6px}
 @media(max-width:520px){.outs2{grid-template-columns:minmax(0,1fr)}.tog{height:62px}.swb.on .lev{top:5px}.lev{top:27px}}
+/* danger alert + siren */
+.abar{background:#D7261E;color:#fff;font-weight:800;animation:aflash .8s steps(2) infinite}
+.abar .wrap{display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap;padding:9px max(4vw,14px);font-size:15px}
+.abar .big{font-size:19px;letter-spacing:.08em}.abar #abS{font-weight:600}
+.abar.sil{background:#E0A800;color:#2A1D15;animation:none}
+@keyframes aflash{0%{background:#E0261C}50%{background:#6E110C}}
+.abar button{margin-left:auto;border:2px solid currentColor;background:rgba(255,255,255,.15);color:inherit;border-radius:99px;font-weight:800;font-size:13px;padding:4px 14px;cursor:pointer;min-height:34px}
+body.alarm::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:20;box-shadow:inset 0 0 0 7px #FF3B30,inset 0 0 90px 14px rgba(255,59,48,.5);animation:vig .8s steps(2) infinite}
+@keyframes vig{50%{opacity:0}}
+body.alarm .state{animation:sflash .8s steps(2) infinite}@keyframes sflash{50%{opacity:.3}}
+.snd{border:1px solid #6B5A4E;background:transparent;color:#F3EBE2;border-radius:99px;width:38px;height:32px;display:grid;place-items:center;cursor:pointer}.snd svg{width:18px;height:18px;fill:currentColor}.snd[aria-pressed="true"]{color:#8F8379}
 /* 2D haze */
 .plume{transform-box:fill-box;transform-origin:50% 100%;animation:plume 7s linear infinite}
 @keyframes plume{0%{transform:translate(0,30px) scale(.5,.4);opacity:0}15%{opacity:.95}100%{transform:translate(46px,-150px) scale(1.7,1.5);opacity:0}}
@@ -165,9 +176,11 @@ h2{letter-spacing:-.015em}.lead{line-height:1.6}
 <div class="bar1">
 <div class="brand"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SIGAP"><defs><mask id="mhd"><rect width="200" height="200" fill="#fff"/><path d="M100 60 C112 80 132 98 132 128 C132 156 118 174 100 174 C82 174 68 156 68 130 C68 112 78 100 87 91 C87 106 91 116 98 121 C96 101 92 82 100 60 Z" transform="translate(100 104) scale(.68) translate(-100 -60)" fill="#000" stroke="#000" stroke-width="22" stroke-linejoin="round"/></mask></defs><g fill="none" stroke="#F26A1B" stroke-width="11" stroke-linecap="round"><path d="M76.4 85.5 A30 30 0 0 1 123.6 85.5"/><path d="M59.0 72.0 A52 52 0 0 1 141.0 72.0"/><path d="M41.7 58.4 A74 74 0 0 1 158.3 58.4"/></g><rect x="24" y="92" width="152" height="14" rx="7" fill="#2F8F57"/><g fill="#EDE3D7" mask="url(#mhd)"><rect x="24" y="114" width="152" height="18" rx="9"/><rect x="24" y="139" width="152" height="18" rx="9"/><rect x="24" y="164" width="152" height="18" rx="9"/></g><path d="M100 60 C112 80 132 98 132 128 C132 156 118 174 100 174 C82 174 68 156 68 130 C68 112 78 100 87 91 C87 106 91 116 98 121 C96 101 92 82 100 60 Z" transform="translate(100 104) scale(.68) translate(-100 -60)" fill="#F26A1B"/><path d="M100 122 C108 135 116 143 116 154 C116 164 109 170 100 170 C91 170 84 164 84 155 C84 144 93 136 100 122 Z" transform="translate(100 104) scale(.68) translate(-100 -60)" fill="#FFB547"/></svg><span>SIGAP Live <small data-i="node">Node K22</small></span></div>
 <div class="lang" role="group" aria-label="Bahasa / Language"><button data-lang="id">ID</button><button data-lang="en">EN</button></div>
+<button class="snd" id="snd" aria-pressed="false"></button>
 <span id="clock" class="clock num">--:--:--</span>
 </div>
 <div class="mode sim" id="mode" role="status"><div class="wrap"><b id="modeT"></b><span id="modeS"></span><button class="mbtn" id="calm" data-i="calm"></button></div></div>
+<div class="abar" id="abar" hidden role="alert"><div class="wrap"><span class="big" id="abT"></span><span id="abS"></span><button id="abSnd" hidden></button></div></div>
 </header>
 <div class="tbar" id="tbar" hidden role="alert"><div class="wrap">⚠ <span data-i="tamperBar" style="font-weight:800"></span> <span id="twhy"></span></div></div>
 
@@ -336,7 +349,7 @@ id: {
       REARM_END:'Pemantauan penuh lagi', CLEAR:'Aman lagi dengan sendirinya', LOWBAT:'Aki rendah', BAT_OK:'Aki pulih', LOAD_CUT:'Pengontrol surya memutus beban', HEARTBEAT:'Laporan berkala',
       TAMPER:'Gangguan sakelar', S2_DECOY:'S2 dimainkan tanpa kode', CODE_NO_ALARM:'Kode dimasukkan padahal tidak ada alarm', CODE_NOT_SILENCED:'Kode dimasukkan sebelum S1 membungkam',
       CODE_WHILE_S1_ON:'Kode dimasukkan saat S1 masih ON', CODE_AFTER_RESET:'Kode diulang setelah reset', CODE_LEFT_ON:'Sakelar kode dibiarkan ON', CODE_PRESET:'Sakelar kode sudah ON sebelumnya', CODE_GUESSING:'Kode reset ditebak-tebak'},
-  liveSw:'Mode langsung: posisi sakelar mengikuti node.',
+  liveSw:'Mode langsung: posisi sakelar mengikuti node.', tapSound:'🔊 Ketuk untuk bunyikan sirene', sndOn:'Sirene menyala, ketuk untuk membisukan', sndOff:'Sirene dibisukan, ketuk untuk menyalakan',
   eySens:'Pemantauan', eyCtl:'Kendali', eyPw:'Energi', eyLog:'Riwayat', swRole:['Bungkam','Kode','Kode','Kode'],
   flowIdle:'Siaga. Sakelar tidak perlu disentuh.', flowAlarm:'Alarm! Naikkan S1 untuk membungkam lonceng.',
   flowSil:'Dibungkam. Turunkan S1 lagi untuk membuka jendela kode 20 detik.', flowWin:'Jendela kode terbuka, masukkan kode sekarang',
@@ -389,7 +402,7 @@ en: {
       REARM_END:'Full monitoring again', CLEAR:'Cleared by itself', LOWBAT:'Battery low', BAT_OK:'Battery recovered', LOAD_CUT:'Solar controller cut the load', HEARTBEAT:'Periodic report',
       TAMPER:'Switch tampering', S2_DECOY:'S2 used without the code', CODE_NO_ALARM:'Code entered with no alarm', CODE_NOT_SILENCED:'Code entered before S1 silenced',
       CODE_WHILE_S1_ON:'Code entered while S1 still ON', CODE_AFTER_RESET:'Code repeated after reset', CODE_LEFT_ON:'Code switches left ON', CODE_PRESET:'Code switches were already ON', CODE_GUESSING:'Reset code being guessed'},
-  liveSw:'Live mode: switch positions follow the node.',
+  liveSw:'Live mode: switch positions follow the node.', tapSound:'🔊 Tap to sound the siren', sndOn:'Siren on, tap to mute', sndOff:'Siren muted, tap to unmute',
   eySens:'Monitoring', eyCtl:'Control', eyPw:'Energy', eyLog:'History', swRole:['Silence','Code','Code','Code'],
   flowIdle:'Standby. No switch needed.', flowAlarm:'Alarm! Raise S1 to silence the bell.',
   flowSil:'Silenced. Lower S1 again to open the 20-second code window.', flowWin:'Code window open, enter the code now',
@@ -615,6 +628,33 @@ document.querySelectorAll('.vtabs button').forEach(b => b.addEventListener('clic
   document.querySelectorAll('.vtabs button').forEach(x => x.classList.toggle('on', x === b));
 }));
 
+/* ---------------- siren (Web Audio, no files) ---------------- */
+let muted = false; try { muted = localStorage.getItem('sigapMute') === '1'; } catch (e) {}
+let actx = null, sGain = null, sirenOn = false;
+function audioInit() {
+  if (actx) return;
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  actx = new AC();
+  const o = actx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 950;
+  const lfo = actx.createOscillator(); lfo.type = 'triangle'; lfo.frequency.value = .45;
+  const lg = actx.createGain(); lg.gain.value = 380; lfo.connect(lg).connect(o.frequency);
+  const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2600;
+  sGain = actx.createGain(); sGain.gain.value = 0;
+  o.connect(f).connect(sGain).connect(actx.destination); o.start(); lfo.start();
+}
+function siren(want) {
+  want = !!want && !muted;
+  if (want && !actx) audioInit();
+  if (!actx) return;
+  if (want && actx.state === 'suspended') actx.resume().catch(() => {});
+  if (want !== sirenOn) { sirenOn = want; const t0 = actx.currentTime; sGain.gain.cancelScheduledValues(t0); sGain.gain.setTargetAtTime(want ? .16 : 0, t0, .08); }
+}
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { audioInit(); if (actx && actx.state === 'suspended') actx.resume().catch(() => {}); }, {passive:true, capture:true}));
+const ICON_ON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
+const ICON_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zm18.7 1.3-1.4-1.4L18 11.2l-2.3-2.3-1.4 1.4 2.3 2.3-2.3 2.3 1.4 1.4 2.3-2.3 2.3 2.3 1.4-1.4-2.3-2.3z"/></svg>';
+$('snd').addEventListener('click', () => { muted = !muted; try { localStorage.setItem('sigapMute', muted ? '1' : '0'); } catch (e) {} render(); });
+$('abSnd').addEventListener('click', () => { audioInit(); if (actx) actx.resume().catch(() => {}); render(); });
+
 /* ---------------- render ---------------- */
 function fireInfo() {
   let hi = 0; for (let i = 1; i < 4; i++) if (S.T[i] > S.T[hi]) hi = i;
@@ -733,6 +773,17 @@ function render() {
   $('plumeF').setAttribute('opacity', F.f ? Math.min(1, .5 + F.f * .5).toFixed(2) : '0'); $('plumeF').setAttribute('transform', `translate(${fx} 0)`);
   sc.querySelectorAll('.swhit').forEach(r => r.style.pointerEvents = live ? 'none' : '');
   $('sw2d').innerHTML = S.sw.map((on, i) => { const y = 117 + i * 11; return `<circle cx="363" cy="${y}" r="2.2" fill="#C9D1C4"/><line x1="363" y1="${y}" x2="371" y2="${on ? y - 5 : y + 5}" stroke="${on ? '#F26A1B' : '#9AA3A8'}" stroke-width="2.6" stroke-linecap="round"/>`; }).join('');
+  // danger alert bar, page flash and siren
+  const alarm = S.state === 'ALARM' && !off, sil = S.state === 'SILENCED' && !off;
+  document.body.classList.toggle('alarm', alarm);
+  const ab = $('abar'); ab.hidden = !(alarm || sil); ab.classList.toggle('sil', sil);
+  $('abT').textContent = alarm ? '⚠ ' + t('st').ALARM : '🔕 ' + t('st').SILENCED;
+  $('abS').textContent = $('why').textContent;
+  siren(alarm);
+  const needTap = alarm && !muted && (!actx || actx.state !== 'running');
+  $('abSnd').hidden = !needTap; $('abSnd').textContent = t('tapSound');
+  $('snd').innerHTML = muted ? ICON_OFF : ICON_ON; $('snd').setAttribute('aria-pressed', muted ? 'true' : 'false');
+  $('snd').title = $('snd').ariaLabel = muted ? t('sndOff') : t('sndOn');
   window.sigap3d && window.sigap3d({S, l1, l2, tOn, fire:F, live, off, lang});
 }
 
