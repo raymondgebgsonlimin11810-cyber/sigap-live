@@ -161,7 +161,7 @@ h2{letter-spacing:-.015em}.lead{line-height:1.6}
 .abar{background:#D7261E;color:#fff;font-weight:800;animation:aflash .8s steps(2) infinite}
 .abar .wrap{display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap;padding:9px max(4vw,14px);font-size:15px}
 .abar .big{font-size:19px;letter-spacing:.08em}.abar #abS{font-weight:600}
-.abar.sil{background:#E0A800;color:#2A1D15;animation:none}
+.abar.sil{background:#E0A800;color:#2A1D15;animation:none}.abar.code{background:#2A1D15;color:#FFB547;box-shadow:inset 0 -3px 0 #F26A1B}
 @keyframes aflash{0%{background:#E0261C}50%{background:#6E110C}}
 .abar button{margin-left:auto;border:2px solid currentColor;background:rgba(255,255,255,.15);color:inherit;border-radius:99px;font-weight:800;font-size:13px;padding:4px 14px;cursor:pointer;min-height:34px}
 body.alarm::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:20;box-shadow:inset 0 0 0 7px #FF3B30,inset 0 0 90px 14px rgba(255,59,48,.5);animation:vig .8s steps(2) infinite}
@@ -359,7 +359,7 @@ id: {
   hSig:'Sinyal WiFi', hUp:'Unggah', hAlive:'ESP32 hidup', hRst:'Restart terakhir', hDrops:'WiFi putus', hFails:'Gagal unggah', hMega:'Data Mega',
   qOk:'baik', qFair:'cukup', qWeak:'lemah', qBad:'sangat lemah', ago:'lalu',
   rst:{'power-on':'nyala normal', 'BROWNOUT':'TEGANGAN DROP (brownout)', 'software':'restart program', 'panic':'program crash', 'watchdog':'macet (watchdog)', 'external':'tombol reset'},
-  gap:(s, why) => `Data terputus ${s} s: ${why}`, gRst:r => `ESP32 restart (${r})`, gWifi:'WiFi hotspot terputus', gFail:'unggah ke server gagal (internet hotspot)', gMega:'Mega berhenti mengirim (kabel D18 → RX2 atau Mega restart)', gLag:d => `jaringan lambat${d}`, tapSound:'🔊 Ketuk untuk bunyikan sirene', sndOn:'Sirene menyala, ketuk untuk membisukan', sndOff:'Sirene dibisukan, ketuk untuk menyalakan',
+  gap:(s, why) => `Data terputus ${s} s: ${why}`, gRst:r => `ESP32 restart (${r})`, gWifi:'WiFi hotspot terputus', gFail:'unggah ke server gagal (internet hotspot)', gMega:'Mega berhenti mengirim (kabel D18 → RX2 atau Mega restart)', gLag:d => `jaringan lambat${d}`, tapSound:'🔊 Ketuk untuk bunyikan sirene', codeT:'MENUNGGU KODE RESET', codeS:s => `S1 sudah OFF. Masukkan kode dalam ${s} s, atau lonceng berbunyi lagi.`, codeSlive:'S1 sudah OFF. Jendela kode reset terbuka; tanpa kode, lonceng berbunyi lagi.', sndOn:'Sirene menyala, ketuk untuk membisukan', sndOff:'Sirene dibisukan, ketuk untuk menyalakan',
   eySens:'Pemantauan', eyCtl:'Kendali', eyPw:'Energi', eyLog:'Riwayat', swRole:['Bungkam','Kode','Kode','Kode'],
   flowIdle:'Siaga. Sakelar tidak perlu disentuh.', flowAlarm:'Alarm! Naikkan S1 untuk membungkam lonceng.',
   flowSil:'Dibungkam. Turunkan S1 lagi untuk membuka jendela kode 20 detik.', flowWin:'Jendela kode terbuka, masukkan kode sekarang',
@@ -417,7 +417,7 @@ en: {
   hSig:'WiFi signal', hUp:'Upload', hAlive:'ESP32 up', hRst:'Last restart', hDrops:'WiFi drops', hFails:'Failed uploads', hMega:'Mega data',
   qOk:'good', qFair:'fair', qWeak:'weak', qBad:'very weak', ago:'ago',
   rst:{'power-on':'normal power-on', 'BROWNOUT':'VOLTAGE DIP (brownout)', 'software':'software restart', 'panic':'program crash', 'watchdog':'hang (watchdog)', 'external':'reset button'},
-  gap:(s, why) => `Data gap ${s} s: ${why}`, gRst:r => `ESP32 restarted (${r})`, gWifi:'hotspot WiFi dropped', gFail:'uploads to the server failed (hotspot internet)', gMega:'Mega stopped sending (D18 → RX2 wire or Mega restart)', gLag:d => `slow network${d}`, tapSound:'🔊 Tap to sound the siren', sndOn:'Siren on, tap to mute', sndOff:'Siren muted, tap to unmute',
+  gap:(s, why) => `Data gap ${s} s: ${why}`, gRst:r => `ESP32 restarted (${r})`, gWifi:'hotspot WiFi dropped', gFail:'uploads to the server failed (hotspot internet)', gMega:'Mega stopped sending (D18 → RX2 wire or Mega restart)', gLag:d => `slow network${d}`, tapSound:'🔊 Tap to sound the siren', codeT:'WAITING FOR THE RESET CODE', codeS:s => `S1 is OFF. Enter the code within ${s} s, or the bell rings again.`, codeSlive:'S1 is OFF. The reset-code window is open; without the code the bell rings again.', sndOn:'Siren on, tap to mute', sndOff:'Siren muted, tap to unmute',
   eySens:'Monitoring', eyCtl:'Control', eyPw:'Energy', eyLog:'History', swRole:['Silence','Code','Code','Code'],
   flowIdle:'Standby. No switch needed.', flowAlarm:'Alarm! Raise S1 to silence the bell.',
   flowSil:'Silenced. Lower S1 again to open the 20-second code window.', flowWin:'Code window open, enter the code now',
@@ -493,6 +493,7 @@ function switchEdge(i, on) {
       sim.resetWin = false; sim.restoreWin = true; sim.restoreStart = now;
       sim.rearmMask = (sim.smoke ? 1 : 0) | (sim.ground ? 2 : 0); sim.rearm = true; sim.rearmStart = now;
       S.state = 'MONITOR'; sim.src = 0; sim.clearSince = 0; S.since = now;
+      S.Tb = S.T.slice();                                 // reset = fresh start: baseline jumps to the current temperatures
       addEv('RESET_CODE'); addEv('REARM');
     }
     return;
@@ -816,8 +817,10 @@ function render() {
   const alarm = S.state === 'ALARM' && !off, sil = S.state === 'SILENCED' && !off;
   document.body.classList.toggle('alarm', alarm);
   const ab = $('abar'); ab.hidden = !(alarm || sil); ab.classList.toggle('sil', sil);
-  $('abT').textContent = alarm ? '⚠ ' + t('st').ALARM : '🔕 ' + t('st').SILENCED;
-  $('abS').textContent = $('why').textContent;
+  const codeWait = sil && !S.sw[0];
+  ab.classList.toggle('code', codeWait);
+  $('abT').textContent = alarm ? '⚠ ' + t('st').ALARM : codeWait ? '🔑 ' + t('codeT') : '🔕 ' + t('st').SILENCED;
+  $('abS').textContent = codeWait ? (S.win ? t('codeS')(S.win) : t('codeSlive')) : $('why').textContent;
   siren(alarm);
   const needTap = alarm && !muted && (!actx || actx.state !== 'running');
   $('abSnd').hidden = !needTap; $('abSnd').textContent = t('tapSound');
@@ -842,8 +845,8 @@ setInterval(() => { const now = performance.now(), dt = now - last; last = now; 
 function goSim(why) {
   if (mode !== 'sim') {
     mode = 'sim';
-    sim.Tset = S.T.slice(); sim.smkSet = S.smk; sim.Vset = Math.max(S.V, 12.0); sim.off = false;
-    if (!['MONITOR','ALARM','SILENCED'].includes(S.state)) S.state = 'MONITOR';
+    Object.assign(sim, {off:false, ground:false, hotSince:0, coolSince:0, smoke:false, smkSince:0, src:0, clearSince:0, resetWin:false, restoreWin:false, rearm:false, lowBatt:false, lowSince:0, hist:null});
+    calm();                                               // simulation always starts calm, never inherits a live alarm
   }
   modeWhy = why; setMode();
 }
