@@ -922,15 +922,15 @@ let latest = null, lang3 = document.documentElement.lang || 'id';
 window.sigap3d = s => { latest = s; };
 
 const TXT = {
-  id: {names:{all:'Utuh', solar:'Panel surya', top:'Lampu & lonceng', door:'Layar', inside:'Dalam kotak', sw:'Sakelar', smoke:'Sensor asap', probe:'Probe', cut:'Potongan kaki'},
+  id: {names:{all:'Utuh', solar:'Panel surya', top:'Lampu & lonceng', door:'Layar', inside:'Dalam kotak', sw:'Sakelar', smoke:'Sensor asap', probe:'Probe', cut:'Potongan kaki', pole:'Kabel di tiang'},
        caps:{all:'', solar:'Panel surya mengisi aki 12 V lewat pengontrol surya di dalam kotak.', top:'Lampu hijau = aman, lampu merah = alarm atau dibungkam. Lonceng dipukul servo.',
-             door:'LCD di balik jendela akrilik: suhu, asap dan status node.', inside:'Pelat dalam kotak: Mega + screw shield, relay 2 kanal, ESP32, perfboard, 4 konektor tuas; pengontrol surya di dinding kiri, aki di lantai.',
-             sw:'Empat sakelar di dinding kanan. Klik tuasnya untuk mencoba (mode simulasi).', smoke:'Sensor asap MQ-2 di ruang berventilasi di bawah kotak.', probe:'Empat probe suhu NTC di ujung kaki dan tiang, di kedalaman berbeda di dalam gambut.', cut:'Kaki dibelah: termistor NTC dibungkus foil aluminium di ujung kaki berongga. Kabelnya naik di dalam kaki dan lengan, lalu dililitkan pada tiang tengah menuju papan di dalam kotak.'},
+             door:'LCD di balik jendela akrilik: suhu, asap dan status node.', inside:'Pelat dalam kotak: Mega + screw shield, relay 2 kanal, ESP32, perfboard, 4 konektor tuas; pengontrol surya di dinding kiri, aki di lantai, power bank ESP32 di kanan, kabel sensor masuk dari lubang di dasar kotak.',
+             sw:'Empat sakelar di dinding kanan. Klik tuasnya untuk mencoba (mode simulasi).', smoke:'Sensor asap MQ-2 di ruang berventilasi di bawah kotak.', probe:'Empat probe suhu NTC di ujung kaki dan tiang, di kedalaman berbeda di dalam gambut.', cut:'Kaki dibelah: termistor NTC dibungkus foil aluminium di ujung kaki berongga. Kabelnya naik di dalam kaki dan lengan, lalu digulung di dalam pipa tengah dan naik langsung ke perfboard di dalam kotak.', pole:'Pipa tengah dibelah: gulungan kabel sensor di dalam pipa naik melalui lubang di dasar kotak yang segaris dengan pipa. Pipa dibaut pada flens di bawah kotak.'},
        danger:'Status BAHAYA: hanya tampilan Utuh dan Sakelar.', liveSw:'Mode langsung: posisi sakelar mengikuti node.', fail:'Model 3D tidak bisa dimuat di perangkat ini.'},
-  en: {names:{all:'Whole', solar:'Solar panel', top:'Lamps & bell', door:'Display', inside:'Inside the box', sw:'Switches', smoke:'Smoke sensor', probe:'Probes', cut:'Leg section'},
+  en: {names:{all:'Whole', solar:'Solar panel', top:'Lamps & bell', door:'Display', inside:'Inside the box', sw:'Switches', smoke:'Smoke sensor', probe:'Probes', cut:'Leg section', pole:'Pole cable'},
        caps:{all:'', solar:'The solar panel charges the 12 V battery through the solar controller inside the box.', top:'Green lamp = safe, red lamp = alarm or silenced. A servo strikes the bell.',
-             door:'The LCD behind the acrylic window: temperatures, smoke and node status.', inside:'The plate inside: Mega + screw shield, 2-channel relay, ESP32, perfboard, 4 lever connectors; solar controller on the left wall, battery on the floor.',
-             sw:'Four switches on the right wall. Click a lever to try it (simulation mode).', smoke:'MQ-2 smoke sensor in a vented chamber under the box.', probe:'Four NTC temperature probes at the tips of the legs and the pole, at different depths in the peat.', cut:'Leg cut open: the NTC thermistor, wrapped in aluminium foil, sits at the tip of the hollow leg. Its cable runs up inside the leg and arm, then winds around the centre pole to the board in the box.'},
+             door:'The LCD behind the acrylic window: temperatures, smoke and node status.', inside:'The plate inside: Mega + screw shield, 2-channel relay, ESP32, perfboard, 4 lever connectors; solar controller on the left wall, battery on the floor, ESP32 power bank on the right, sensor cables enter through the hole in the box floor.',
+             sw:'Four switches on the right wall. Click a lever to try it (simulation mode).', smoke:'MQ-2 smoke sensor in a vented chamber under the box.', probe:'Four NTC temperature probes at the tips of the legs and the pole, at different depths in the peat.', cut:'Leg cut open: the NTC thermistor, wrapped in aluminium foil, sits at the tip of the hollow leg. Its cable runs up inside the leg and arm, then coils inside the centre pipe and rises straight to the perfboard in the box.', pole:'Centre pipe cut open: the sensor cable spool inside the pipe rises through the hole in the box floor, aligned with the pipe. The pipe is screwed to a flange under the box.'},
        danger:'DANGER status: only the Whole and Switches views.', liveSw:'Live mode: switch positions follow the node.', fail:'The 3D model cannot load on this device.'}
 };
 
@@ -1032,8 +1032,17 @@ async function build() {
 
   // ---------- pole, bands, tripod legs, probes ----------
   // centre pole with a stake tip, as built
-  rod([0, -.28, 0], [0, 1.43, 0], .024, mat.steel);
-  [.05, .13, .21, .29].forEach((y, i) => add(new THREE.CylinderGeometry(.0255, .0255, .06, 24), i % 2 ? mat.ash : mat.ember, [0, y, 0]));
+  // hollow centre pipe from the stake tip up to a flange screwed under the box; a 90 deg slice facing the viewer
+  // is removed in the section views so the cable spool inside is visible
+  const poleCut = [];
+  const pipe = (y0, y1, r, m) => { const h = y1 - y0, mm = m.clone(); mm.side = THREE.DoubleSide;
+    add(new THREE.CylinderGeometry(r, r, h, 32, 1, true, Math.PI / 2, Math.PI * 1.5), mm, [0, (y0 + y1) / 2, 0]);
+    poleCut.push(add(new THREE.CylinderGeometry(r, r, h, 12, 1, true, 0, Math.PI / 2), mm, [0, (y0 + y1) / 2, 0])); };
+  const POLE_TOP = .826;
+  pipe(-.28, POLE_TOP, .024, mat.steel);
+  [.05, .13, .21, .29].forEach((y, i) => pipe(y - .03, y + .03, .0255, i % 2 ? mat.ash : mat.ember));
+  add(new THREE.BoxGeometry(.085, .006, .085), mat.galv, [0, POLE_TOP + .001, 0]);                        // flange plate
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => add(new THREE.CylinderGeometry(.0045, .0045, .005, 6), mat.chrome, [a * .032, POLE_TOP - .004, b * .032]));
   const spikeM = M(0x161616, { roughness: .4, metalness: .6 });
   const spike = (x, y, z, r) => { const c = add(new THREE.ConeGeometry(r, .09, 4), spikeM, [x, y - .045, z]); c.rotation.x = Math.PI; c.rotation.y = Math.PI / 4; return c; };
   spike(0, -.28, 0, .03);
@@ -1069,19 +1078,21 @@ async function build() {
     const fy = -depth + .045; add(foilGeo, fm, [cx * R, fy, cz * R], scene, false);
     // its cable: up the leg, along the inside of the arm, out at the pole, into the winding
     sensCable([[cx * R, fy + .025, cz * R], [cx * R + .002, fy + .07, cz * R], [cx * R, -depth * .5, cz * R], [cx * R, AY - .004, cz * R], [cx * (R - .02), AY, cz * (R - .02)],
-               [cx * .3, AY, cz * .3], [cx * .07, AY, cz * .07], [cx * .045, AY + .02, cz * .045], [Math.cos(a + .6) * .03, .045, Math.sin(a + .6) * .03]]);
+               [cx * .3, AY, cz * .3], [cx * .07, AY, cz * .07], [cx * .03, AY + .004, cz * .03], [cx * .012, .03, cz * .012]]);
     probes.push([cx * R, fy, cz * R]);
   });
-  // the four probe cables combine and are wound around the centre pole up to the gland under the box
-  [0, .45, .9, 1.35].forEach((ph, k) => {
-    const pts = []; const y0 = .045, y1 = .78, turns = 6.5;
-    for (let i = 0; i <= 90; i++) { const u = i / 90, an = ph + u * turns * Math.PI * 2, y = y0 + u * (y1 - y0); pts.push([Math.cos(an) * .0295, y, Math.sin(an) * .0295]); }
-    const last = pts[pts.length - 1];
-    pts.push([last[0] * .6, .8, .05], [(k - 1.5) * .003, .806, .1], [(k - 1.5) * .003, .818, .112]);
-    sensCable(pts, .0026, [0x151515, 0x2a2a2a, 0x151515, 0x3a3a3a][k]);
+  // the four probe cables meet inside the pipe as a loose spool (service loop) and rise straight through the
+  // aligned hole in the box floor to the probe header on the perfboard
+  [0, 1.57, 3.14, 4.71].forEach((ph, k) => {
+    const pts = []; const y0 = .035, y1 = .74, turns = 9;
+    for (let i = 0; i <= 120; i++) { const u = i / 120, an = ph + u * turns * Math.PI * 2, y = y0 + u * (y1 - y0); pts.push([Math.cos(an) * .012, y, Math.sin(an) * .012]); }
+    const xo = (k - 1.5) * .004;
+    pts.push([xo * .5, .78, 0], [xo, .83, 0], [xo, .87, -.004], [xo, .94, -.03], [xo * 2, 1.0, -.038], [xo * 2, 1.018, -.038]);
+    sensCable(pts, .0025, [0x151515, 0x2a2a2a, 0x222222, 0x3a3a3a][k]);
   });
   const cutLight = new THREE.PointLight(0xfff1e0, 0, 1.2); cutLight.position.set(.62, -.22, .45); scene.add(cutLight);
-  const legCut = on => { cutWalls.forEach(w => { w.visible = !on; }); cutLight.intensity = on ? 1.6 : 0; };
+  const legCut = (on, pole) => { cutWalls.forEach(w => { w.visible = !on; }); poleCut.forEach(w => { w.visible = !(on || pole); }); cutLight.intensity = on ? 1.6 : 0; poleLight.intensity = pole ? 1.2 : 0; };
+  const poleLight = new THREE.PointLight(0xfff1e0, 0, 1.2); poleLight.position.set(.3, .45, .35); scene.add(poleLight);
   probes.push([0, -.34, 0]);
   const glowTex = radial([[0, 'rgba(255,190,90,1)'], [.4, 'rgba(242,106,27,.55)'], [1, 'rgba(242,106,27,0)']]);
   const probeObjs = probes.map(([x, y, z], i) => {
@@ -1095,10 +1106,7 @@ async function build() {
   });
 
   // ---------- electrical box: hollow body, hinged door, interior ----------
-  const box = new THREE.Group(); box.position.set(0, 1.0, .112); scene.add(box);
-  rod([0, .88, .03], [0, 1.12, .03], .006, mat.steel);
-  [.9, 1.1].forEach(y => add(new THREE.TorusGeometry(.029, .004, 8, 28), mat.steel, [0, y, 0]).rotation.x = Math.PI / 2);
-  B(.09, .28, .012, mat.steel, [0, 0, -.071], box);
+  const box = new THREE.Group(); box.position.set(0, 1.0, 0); scene.add(box);
   const W = .008;
   B(.27, .34, W, mat.peatBody, [0, 0, -.061], box);                       // back
   B(W, .34, .13, mat.peatBody, [-.131, 0, 0], box); B(W, .34, .13, mat.peatBody, [.131, 0, 0], box);
@@ -1138,50 +1146,80 @@ async function build() {
   add(new THREE.PlaneGeometry(.25, .3125), M(0xffffff, { map: doorTex, roughness: .45 }), [-.131, .01, .0085], door, false);
   add(new THREE.PlaneGeometry(.166, .093), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: .12, roughness: .04, clearcoat: 1 }), [-.131, .0925, .0095], door, false);
 
-  // interior: plate and parts (plate 18 x 23 cm, positions from the team's box layout)
+  // interior: team layout on an 18 x 23 cm plate, detailed after the working box
   const P = (x, y, w, h) => [-.09 + (x + w / 2) / 100, .115 - (y + h / 2) / 100];
   const ZP = -.047;
+  B(.254, .324, .002, M(0xd3d9d4, { roughness: .6, metalness: .2 }), [0, 0, -.0545], box);           // light grey inner paint
   B(.18, .23, .002, mat.galv, [0, 0, ZP], box);
   [[-.08, .105], [.08, .105], [-.08, -.105], [.08, -.105]].forEach(([x, y]) => add(new THREE.CylinderGeometry(.003, .003, .01, 10), mat.chrome, [x, y, ZP - .006], box).rotation.x = Math.PI / 2);
-  const pcb = (x, y, w, h, c) => { const [cx, cy] = P(x, y, w, h); B(w / 100, h / 100, .0016, M(c, { roughness: .6 }), [cx, cy, ZP + .005], box); return [cx, cy]; };
-  const termG = M(0x1E8C4A, { roughness: .6 }), termB = M(0x1F55C8, { roughness: .5 });
-  { const [cx, cy] = pcb(.4, .5, 12, 7, 0x0E7C86);                       // Mega + screw shield
-    B(.11, .009, .011, termG, [cx, cy + .029, ZP + .011], box); B(.11, .009, .011, termG, [cx, cy - .029, ZP + .011], box);
-    B(.009, .05, .011, termG, [cx + .055, cy, ZP + .011], box);
-    B(.036, .012, .003, M(0x111111), [cx - .01, cy, ZP + .007], box);
-    B(.012, .013, .011, mat.chrome, [cx - .062, cy + .015, ZP + .011], box); }
-  { const [cx, cy] = pcb(12.8, .5, 4.8, 3.8, 0x1B3E8C);                  // relay 2 ch
+  const termG = M(0x1E8C4A, { roughness: .6 }), termB = M(0x1F55C8, { roughness: .5 }), pinM = M(0x111111, { roughness: .5 });
+  const gridTex = (base, pad, n, m) => tex(256, 256 * m / n, g => { g.fillStyle = base; g.fillRect(0, 0, 256, 256); g.fillStyle = pad; const st = 256 / n; for (let y = st / 2; y < 256; y += st) for (let x = st / 2; x < 256; x += st) { g.beginPath(); g.arc(x, y, st * .28, 0, 7); g.fill(); } });
+  const board = (cx, cy, w, h, z, m) => add(new THREE.BoxGeometry(w, h, .0016), [M(0x0b5d3b), M(0x0b5d3b), M(0x0b5d3b), M(0x0b5d3b), m, M(0x0b5d3b)], [cx, cy, z], box);
+  // Arduino Mega with the green prototyping screw shield on top
+  { const [cx, cy] = P(.4, .5, 12, 7);
+    B(.11, .055, .0016, M(0x0E7C86, { roughness: .6 }), [cx + .005, cy, ZP + .004], box);
+    B(.013, .012, .011, mat.chrome, [cx - .058, cy + .014, ZP + .009], box); B(.01, .013, .01, M(0x111111), [cx - .058, cy - .016, ZP + .009], box);
+    board(cx, cy, .12, .068, ZP + .016, M(0xffffff, { map: gridTex('#11753F', '#C9B46A', 40, 23), roughness: .55 }));
+    for (let k = 0; k < 9; k++) { B(.011, .008, .009, termG, [cx - .052 + k * .0118, cy + .029, ZP + .022], box); B(.011, .008, .009, termG, [cx - .052 + k * .0118, cy - .029, ZP + .022], box); }
+    for (let k = 0; k < 4; k++) B(.008, .011, .009, termG, [cx + .055, cy - .018 + k * .012, ZP + .022], box);
+    B(.05, .028, .0012, M(0xC9B46A), [cx - .012, cy + .002, ZP + .0175], box);
+    add(new THREE.SphereGeometry(.0018, 8, 6), M(0x400000, { emissive: 0xff2a1a, emissiveIntensity: 2.5 }), [cx - .02, cy + .004, ZP + .018], box);
+    B(.004, .004, .003, M(0x333333), [cx - .032, cy - .008, ZP + .018], box); }
+  // 2-channel relay module (blue relays, green terminals, red power LED)
+  { const [cx, cy] = P(12.8, .5, 4.8, 3.8); B(.048, .038, .0016, M(0x1B3E8C, { roughness: .6 }), [cx, cy, ZP + .005], box);
     B(.019, .015, .016, termB, [cx - .011, cy - .004, ZP + .014], box); B(.019, .015, .016, termB, [cx + .011, cy - .004, ZP + .014], box);
-    B(.04, .007, .009, termB, [cx, cy + .014, ZP + .01], box); }
+    for (let k = 0; k < 6; k++) B(.0065, .008, .009, termG, [cx - .0175 + k * .007, cy + .014, ZP + .01], box);
+    add(new THREE.SphereGeometry(.0015, 8, 6), M(0x400000, { emissive: 0xff2a1a, emissiveIntensity: 2.5 }), [cx + .02, cy - .015, ZP + .007], box); }
+  // ESP32 dev board on headers
   let espLed;
-  { const [cx, cy] = pcb(12.8, 4.7, 4.8, 2.8, 0x151515);                  // ESP32
-    B(.018, .024, .003, mat.chrome, [cx + .01, cy, ZP + .008], box);
-    espLed = B(.003, .003, .002, M(0x0a1a40, { emissive: 0x3d8bff, emissiveIntensity: 0 }), [cx - .016, cy + .008, ZP + .007], box); }
-  { const pbTex = tex(300, 180, g => { g.fillStyle = '#C99A4B'; g.fillRect(0, 0, 300, 180); g.fillStyle = '#8a6a33'; for (let y = 6; y < 180; y += 10) for (let x = 6; x < 300; x += 10) { g.beginPath(); g.arc(x, y, 2, 0, 7); g.fill(); } });
-    const [cx, cy] = P(1.5, 8.5, 15, 9);
-    add(new THREE.BoxGeometry(.15, .09, .0016), [M(0xC99A4B), M(0xC99A4B), M(0xC99A4B), M(0xC99A4B), M(0xffffff, { map: pbTex }), M(0xC99A4B)], [cx, cy, ZP + .005], box);
+  { const [cx, cy] = P(12.8, 4.7, 4.8, 2.8); B(.046, .026, .0016, M(0x151515, { roughness: .5 }), [cx, cy, ZP + .009], box);
+    B(.046, .003, .006, pinM, [cx, cy + .011, ZP + .005], box); B(.046, .003, .006, pinM, [cx, cy - .011, ZP + .005], box);
+    B(.018, .024, .003, mat.chrome, [cx + .01, cy, ZP + .011], box); B(.008, .006, .004, mat.chrome, [cx - .022, cy, ZP + .012], box);
+    espLed = B(.003, .003, .002, M(0x0a1a40, { emissive: 0x3d8bff, emissiveIntensity: 0 }), [cx - .016, cy + .008, ZP + .011], box); }
+  // perfboard: voltage dividers, probe header, screw terminals
+  { const [cx, cy] = P(1.5, 8.5, 15, 9);
+    board(cx, cy, .15, .09, ZP + .005, M(0xffffff, { map: gridTex('#1E7A3C', '#D8C27A', 48, 29), roughness: .55 }));
     B(.12, .008, .007, M(0xEFEFEF), [cx, cy + .035, ZP + .009], box);                     // probe JST row
-    [[-.04, .0], [-.02, .0], [.0, -.012], [.02, -.012]].forEach(([dx, dy]) => { const r = add(new THREE.CylinderGeometry(.0018, .0018, .009, 8), M(0xD8C7A5), [cx + dx, cy + dy, ZP + .008], box); r.rotation.z = Math.PI / 2; });
-    B(.03, .009, .01, termG, [cx + .05, cy - .03, ZP + .01], box); B(.03, .009, .01, termG, [cx - .05, cy - .03, ZP + .01], box); }
-  { const [cx, cy] = P(8, 18.2, 9.6, 3.2);                                  // 4 lever connectors
+    for (let k = 0; k < 6; k++) { const r = add(new THREE.CylinderGeometry(.0018, .0018, .009, 8), M(0xD8C7A5), [cx - .05 + k * .02, cy + .008, ZP + .008], box); r.rotation.z = Math.PI / 2;
+      [-.003, 0, .003].forEach((o, j) => B(.0012, .0045, .0005, M([0x8a4b12, 0x111111, 0xd02020][j]), [cx - .05 + k * .02 + o, cy + .008, ZP + .0099], box)); }
+    [[-.05, -.03], [.0, -.03], [.05, -.03], [-.05, .02]].forEach(([dx, dy]) => { B(.016, .009, .01, termB, [cx + dx, cy + dy, ZP + .01], box); });
+    B(.01, .006, .006, M(0x222222), [cx + .04, cy + .02, ZP + .008], box); }
+  // lever connectors (orange levers), switch bodies behind the right wall, power bank for the ESP32
+  { const [cx, cy] = P(8, 18.2, 9.6, 3.2);
     for (let k = 0; k < 4; k++) { const x = cx - .036 + k * .024;
       B(.02, .03, .015, M(0xd6dadd, { roughness: .3, transparent: true, opacity: .85 }), [x, cy, ZP + .01], box);
       for (let j = 0; j < 5; j++) B(.006, .004, .004, mat.ember, [x - .005, cy + .012 - j * .006, ZP + .019], box); } }
-  { const g = new THREE.Group(); g.position.set(-.112, .08, -.02); box.add(g);  // solar controller on the left wall
-    B(.03, .12, .065, M(0x1A2A4A, { roughness: .4 }), [0, 0, 0], g);
+  for (let i = 0; i < 4; i++) { const y = .066 - i * .044; B(.016, .02, .016, M(0x2b2b2b, { roughness: .4 }), [.118, y, -.01], box); B(.003, .004, .004, mat.chrome, [.109, y + .005, -.01], box); }
+  { B(.024, .095, .045, M(0x1d1d1f, { roughness: .35, metalness: .2 }), [.111, -.035, .03], box);
+    B(.0005, .02, .015, M(0x103040, { emissive: 0x2ec5d0, emissiveIntensity: .4 }), [.0985, -.005, .03], box); }
+  { const g = new THREE.Group(); g.position.set(-.112, .08, -.02); box.add(g);  // solar charge controller on the left wall
+    B(.03, .12, .065, M(0x161616, { roughness: .4 }), [0, 0, 0], g);
     add(new THREE.PlaneGeometry(.04, .025), M(0x0e1a20, { emissive: 0x2ec5d0, emissiveIntensity: .45 }), [.0151, .025, 0], g, false).rotation.y = Math.PI / 2;
-    for (let j = 0; j < 6; j++) B(.004, .007, .008, termG, [.016, -.045, -.025 + j * .01], g); }
-  { const g = new THREE.Group(); g.position.set(-.0655, -.1065, .02); box.add(g);  // battery on the floor
+    for (let j = 0; j < 6; j++) B(.004, .007, .008, termG, [.016, -.045, -.025 + j * .01], g);
+    B(.003, .006, .012, M(0x555555), [.0165, -.012, .012], g); B(.003, .006, .012, M(0x555555), [.0165, -.012, -.008], g); }
+  { const g = new THREE.Group(); g.position.set(-.0715, -.1065, .02); box.add(g);  // AGM battery on the floor
     B(.113, .103, .07, M(0x1b1b1b, { roughness: .6 }), [0, 0, 0], g);
     B(.113, .008, .07, M(0x3a3a3a), [0, .055, 0], g);
     add(new THREE.CylinderGeometry(.005, .005, .008, 12), M(0xD7261E), [.04, .062, .02], g); add(new THREE.CylinderGeometry(.005, .005, .008, 12), M(0x111111), [-.04, .062, .02], g);
-    add(new THREE.PlaneGeometry(.08, .04), new THREE.MeshBasicMaterial({ map: tex(200, 100, gg => { gg.fillStyle = '#F2B705'; gg.fillRect(0, 0, 200, 100); gg.fillStyle = '#1b1b1b'; gg.font = '800 34px sans-serif'; gg.textAlign = 'center'; gg.fillText('12V 5Ah', 100, 48); gg.font = '700 20px sans-serif'; gg.fillText('AGM', 100, 80); }) }), [0, 0, .0351], g, false); }
+    add(new THREE.PlaneGeometry(.09, .045), new THREE.MeshBasicMaterial({ map: tex(220, 110, gg => { gg.fillStyle = '#141414'; gg.fillRect(0, 0, 220, 110); gg.fillStyle = '#E9C23A'; gg.fillRect(70, 22, 80, 24); gg.fillStyle = '#141414'; gg.font = '800 18px sans-serif'; gg.textAlign = 'center'; gg.fillText('PREMIUM', 110, 40); gg.fillStyle = '#E9C23A'; gg.font = '700 20px sans-serif'; gg.fillText('AGM 12V 5Ah', 110, 78); }) }), [0, 0, .0351], g, false); }
   B(.05, .058, .06, M(0x4b5258, { roughness: .5 }), [.075, -.129, 0], box);  // MQ-2 chamber
+  { B(.03, .022, .0016, M(0x1B3E8C), [.075, -.096, .02], box); add(new THREE.CylinderGeometry(.0035, .0035, .004, 12), M(0x3d6be0), [.07, -.094, .022], box).rotation.x = Math.PI / 2;
+    add(new THREE.SphereGeometry(.0013, 8, 6), M(0x400000, { emissive: 0xff2a1a, emissiveIntensity: 2.5 }), [.084, -.1, .022], box); }
+  add(new THREE.TorusGeometry(.014, .0035, 8, 24), mat.rubber, [0, -.161, 0], box).rotation.x = Math.PI / 2;   // floor hole grommet, aligned with the pipe
   const wire = (pts, c, r = .0022) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 24, r, 6), M(c, { roughness: .6 }), [0, 0, 0], box);
-  wire([[-.025, -.052, .04], [-.06, -.03, .03], [-.096, .02, .0]], 0xD7261E); wire([[-.105, -.052, .04], [-.112, -.03, .02], [-.098, .03, .0]], 0x222222);
+  wire([[-.03, -.052, .04], [-.06, -.03, .03], [-.096, .02, .0]], 0xD7261E); wire([[-.11, -.052, .04], [-.112, -.03, .02], [-.098, .03, .0]], 0x222222);
   wire([[-.097, .03, -.01], [-.05, -.05, -.03], [-.03, -.083, -.035]], 0xD7261E); wire([[-.097, .028, -.02], [-.04, -.06, -.035], [-.025, -.09, -.035]], 0x222222);
-  ['#F26A1B', '#2F8F57', '#3d8bff', '#F2B705', '#cccccc'].forEach((c, k) => wire([[-.04 + k * .01, .039, -.04], [-.035 + k * .012, .05, -.03], [-.03 + k * .012, .062, -.04]], new THREE.Color(c).getHex(), .0013));
-  wire([[.06, -.06, -.043], [.035, -.12, -.043], [0, -.158, -.03]], 0x222222, .003);
+  // jumper wire nests between the shield, perfboard, relay, ESP32, switches and lever connectors
+  const WC = [0xF26A1B, 0x2F8F57, 0x3d8bff, 0xF2B705, 0xdddddd, 0x9b59b6, 0xD7261E, 0x222222, 0xF28C38, 0x6fd3ff];
+  const ends = [[-.03, .085], [.0, .085], [.03, .085], [-.05, .055], [.04, .055], [.085, .1], [.085, .07], [.085, .045], [-.06, .0], [-.02, .02], [.03, -.01], [.06, .02],
+                [.115, .066], [.115, .022], [.115, -.022], [.115, -.066], [-.03, -.105], [.0, -.105], [.03, -.105], [-.1, .05], [.105, -.04]];
+  let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  for (let i = 0; i < 34; i++) {
+    const a = ends[Math.floor(rnd() * ends.length)], b = ends[Math.floor(rnd() * ends.length)]; if (a === b) continue;
+    const za = a[0] > .1 ? -.01 : ZP + .02, zb = b[0] > .1 ? -.01 : ZP + .02, bow = .012 + rnd() * .035;
+    wire([[a[0], a[1], za], [(a[0] * 2 + b[0]) / 3 + (rnd() - .5) * .04, (a[1] * 2 + b[1]) / 3 + (rnd() - .5) * .04, bow], [(a[0] + b[0] * 2) / 3 + (rnd() - .5) * .04, (a[1] + b[1] * 2) / 3 - .02, bow * .8], [b[0], b[1], zb]], WC[i % WC.length], .0011);
+  }
+  wire([[.105, .0, .03], [.09, .03, .02], [.075, .055, -.02]], 0x2050a0, .0018);   // power bank USB lead to the ESP32
   const inLight = new THREE.PointLight(0xfff2e0, 0, .7); inLight.position.set(0, .04, .12); box.add(inLight);
 
   // lamps and bell on the hood
@@ -1198,8 +1236,7 @@ async function build() {
   add(new RoundedBoxGeometry(.034, .024, .022, 2, .004), M(0x1b2836, { roughness: .5 }), [.118, .207, .01], box);
   add(new THREE.CylinderGeometry(.008, .008, .014, 12), mat.rubber, [-.09, -.177, 0], box);
   add(new THREE.CylinderGeometry(.011, .011, .005, 6), M(0x2a2a2a, { roughness: .45 }), [-.09, -.1695, 0], box);   // gland lock nut
-  add(new THREE.CylinderGeometry(.009, .009, .014, 12), mat.rubber, [0, -.177, 0], box);
-
+  
   // MQ-2 vented chamber under the box
   const ventTex = tex(128, 64, g => { g.fillStyle = '#4b5258'; g.fillRect(0, 0, 128, 64); g.fillStyle = '#121518'; for (let y = 10; y < 64; y += 14) for (let x = 6 + (y % 28 ? 7 : 0); x < 128; x += 14) { g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); } });
   add(new THREE.CylinderGeometry(.03, .03, .055, 28), M(0xffffff, { map: ventTex, roughness: .5, metalness: .5 }), [.075, -.198, .01], box);
@@ -1225,8 +1262,9 @@ async function build() {
   });
 
   // solar panel
-  const sol = new THREE.Group(); sol.position.set(0, 1.46, 0); sol.rotation.x = -.32; scene.add(sol);
-  rod([0, 1.42, 0], [0, 1.46, 0], .02, mat.steel);
+  const sol = new THREE.Group(); sol.position.set(0, 1.46, -.04); sol.rotation.x = -.32; scene.add(sol);
+  add(new THREE.BoxGeometry(.07, .005, .05), mat.galv, [0, 1.197, -.045]);
+  rod([0, 1.197, -.045], [0, 1.45, -.045], .014, mat.steel); rod([0, 1.2, -.07], [0, 1.37, -.045], .006, mat.steel);
   add(new THREE.BoxGeometry(.54, .024, .38), mat.alu, [0, 0, 0], sol);
   const cells = tex(512, 360, g => {
     g.fillStyle = '#0c1a33'; g.fillRect(0, 0, 512, 360);
@@ -1238,9 +1276,9 @@ async function build() {
   const cable = (pts, r = .0045) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 48, r, 8), mat.rubber);
   // solar cable: junction box under the panel, tied down the pole, along the box's left side, up through the gland under the box
   add(new THREE.BoxGeometry(.06, .018, .04), M(0x1b1b1b, { roughness: .5 }), [0, -.021, -.08], sol);
-  cable([[0, 1.404, -.07], [-.012, 1.392, -.042], [-.02, 1.36, -.022], [-.02, 1.3, -.02], [-.02, 1.24, -.02], [-.05, 1.215, 0], [-.11, 1.212, .035], [-.156, 1.2, .056],
-         [-.156, 1.12, .06], [-.156, .96, .06], [-.155, .88, .064], [-.15, .835, .075], [-.125, .815, .1], [-.098, .812, .112], [-.09, .818, .112]], .004);
-  [1.33, 1.27].forEach(y => add(new THREE.TorusGeometry(.031, .0022, 6, 24), mat.rubber, [0, y, 0]).rotation.x = Math.PI / 2);   // cable ties
+  cable([[0, 1.404, -.11], [-.012, 1.39, -.075], [-.018, 1.36, -.05], [-.018, 1.3, -.045], [-.018, 1.23, -.045], [-.05, 1.208, -.05], [-.11, 1.204, -.055], [-.156, 1.19, -.055],
+         [-.156, 1.12, -.052], [-.156, .96, -.052], [-.155, .88, -.05], [-.15, .835, -.035], [-.125, .815, -.012], [-.098, .812, 0], [-.09, .818, 0]], .004);
+  [1.33, 1.27].forEach(y => add(new THREE.TorusGeometry(.019, .0022, 6, 24), mat.rubber, [0, y, -.045]).rotation.x = Math.PI / 2);   // cable ties
   wire([[-.09, -.165, -.035], [-.1, -.1, -.04], [-.11, -.02, -.04], [-.112, .015, -.035]], 0x111111, .003);   // gland to solar controller PV input
 
   // ---------- fire and smoke on the land ----------
@@ -1309,9 +1347,9 @@ async function build() {
 
   // ---------- views ----------
   const VIEWS = {
-    all: [[2.3, 1.35, 3.0], [0, .38, 0]], solar: [[.55, 2.0, .95], [0, 1.45, 0]], top: [[.22, 1.36, .78], [0, 1.2, .13]],
-    door: [[.08, 1.08, .75], [0, 1.03, .11]], inside: [[-.05, 1.04, .72], [0, .99, .04]], sw: [[.62, 1.02, .22], [.13, 1.0, .11]],
-    smoke: [[.42, .6, .5], [.07, .8, .12]], probe: [[1.5, .05, 1.35], [.2, -.36, .05]], cut: [[.9, -.16, 1.45], [.25, -.38, .06]],
+    all: [[2.3, 1.35, 3.0], [0, .38, 0]], solar: [[.55, 2.0, .95], [0, 1.45, 0]], top: [[.22, 1.36, .67], [0, 1.2, .02]],
+    door: [[.08, 1.08, .64], [0, 1.03, 0]], inside: [[-.05, 1.04, .6], [0, .99, -.07]], sw: [[.62, 1.02, .11], [.13, 1.0, 0]],
+    smoke: [[.42, .6, .39], [.07, .8, .01]], probe: [[1.5, .05, 1.35], [.2, -.36, .05]], cut: [[.9, -.16, 1.45], [.25, -.38, .06]], pole: [[.95, .62, 1.3], [0, .47, 0]],
   };
   const cap = document.getElementById('m3cap'), vbox = document.getElementById('m3views');
   let cur = 'all', tw = null, doorTarget = 0, capUntil = 0, danger = false;
@@ -1324,7 +1362,7 @@ async function build() {
     if (danger && !['all', 'sw'].includes(k)) return;
     cur = k; const [p, t] = VIEWS[k];
     tw = { p0: cam.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(...p), t1: new THREE.Vector3(...t), s: performance.now() };
-    controls.autoRotate = k === 'all'; doorTarget = k === 'inside' ? 1.95 : 0; legCut(k === 'cut');
+    controls.autoRotate = k === 'all'; doorTarget = k === 'inside' ? 1.95 : 0; legCut(k === 'cut', k === 'pole');
     if (!quiet) setCap((TXT[lang3] || TXT.id).caps[k]);
     vbox.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === k));
   }
@@ -1404,7 +1442,7 @@ async function build() {
       hazeEl.style.opacity = Math.min(.9, hz * .95).toFixed(2);
       const smoky = !off && (S.smk - S.smkBase) >= 60;
       box.getWorldPosition(v3);
-      mqPuffs.forEach(p => { const ph = ((now / 2600) + p.userData.ph) % 1; p.position.set(.075 - ph * .05, .77 - ph * .02 + ph * ph * .35, .122); p.material.opacity = smoky ? (1 - ph) * .9 : p.material.opacity * .9; p.scale.setScalar(.05 + ph * .2); });
+      mqPuffs.forEach(p => { const ph = ((now / 2600) + p.userData.ph) % 1; p.position.set(.075 - ph * .05, .77 - ph * .02 + ph * ph * .35, .01); p.material.opacity = smoky ? (1 - ph) * .9 : p.material.opacity * .9; p.scale.setScalar(.05 + ph * .2); });
       lcdOn = !off;
       const key = (off ? 'off' : '') + s.l1 + '|' + s.l2;
       if (key !== lastLcd) { lastLcd = key; lcdLines = [s.l1 || '', s.l2 || '']; drawDoor(); }
