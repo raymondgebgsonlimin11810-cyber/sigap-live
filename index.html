@@ -31,6 +31,7 @@ button{font:inherit}
 @keyframes pulse{50%{opacity:.25}}
 .mode .mbtn{margin-left:auto;border:2px solid #2A1D15;background:#FFF7E0;color:#2A1D15;border-radius:99px;font-weight:800;font-size:13px;padding:4px 14px;cursor:pointer;min-height:32px}
 .mode.live .mbtn{display:none}
+.mode.live.wait{background:#8A6A1E}.mode.live.wait b::before{background:#F2B705;animation:pulse .6s infinite}
 @media(max-width:640px){.brand{font-size:18px}.brand small,.clock{display:none}.brand svg{width:32px;height:32px}.bar1{padding:6px 14px}
 .mode{font-size:13px;line-height:1.35}.mode .wrap{padding:6px 14px;flex-wrap:nowrap}.mode #modeS{flex:1}.mode b{display:none}.mode .mbtn{padding:3px 10px;font-size:12px}}
 .tbar{background:var(--bad);color:#fff;font-weight:800;padding:10px 0;animation:tflash 1s steps(2) infinite}.tbar .wrap{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:0 max(4vw,14px)}.tbar span{font-weight:600}
@@ -349,7 +350,7 @@ id: {
       REARM_END:'Pemantauan penuh lagi', CLEAR:'Aman lagi dengan sendirinya', LOWBAT:'Aki rendah', BAT_OK:'Aki pulih', LOAD_CUT:'Pengontrol surya memutus beban', HEARTBEAT:'Laporan berkala',
       TAMPER:'Gangguan sakelar', S2_DECOY:'S2 dimainkan tanpa kode', CODE_NO_ALARM:'Kode dimasukkan padahal tidak ada alarm', CODE_NOT_SILENCED:'Kode dimasukkan sebelum S1 membungkam',
       CODE_WHILE_S1_ON:'Kode dimasukkan saat S1 masih ON', CODE_AFTER_RESET:'Kode diulang setelah reset', CODE_LEFT_ON:'Sakelar kode dibiarkan ON', CODE_PRESET:'Sakelar kode sudah ON sebelumnya', CODE_GUESSING:'Kode reset ditebak-tebak'},
-  liveSw:'Mode langsung: posisi sakelar mengikuti node.', tapSound:'🔊 Ketuk untuk bunyikan sirene', sndOn:'Sirene menyala, ketuk untuk membisukan', sndOff:'Sirene dibisukan, ketuk untuk menyalakan',
+  liveSw:'Mode langsung: posisi sakelar mengikuti node.', waitData:s => `menunggu data node (${s} s)`, tapSound:'🔊 Ketuk untuk bunyikan sirene', sndOn:'Sirene menyala, ketuk untuk membisukan', sndOff:'Sirene dibisukan, ketuk untuk menyalakan',
   eySens:'Pemantauan', eyCtl:'Kendali', eyPw:'Energi', eyLog:'Riwayat', swRole:['Bungkam','Kode','Kode','Kode'],
   flowIdle:'Siaga. Sakelar tidak perlu disentuh.', flowAlarm:'Alarm! Naikkan S1 untuk membungkam lonceng.',
   flowSil:'Dibungkam. Turunkan S1 lagi untuk membuka jendela kode 20 detik.', flowWin:'Jendela kode terbuka, masukkan kode sekarang',
@@ -402,7 +403,7 @@ en: {
       REARM_END:'Full monitoring again', CLEAR:'Cleared by itself', LOWBAT:'Battery low', BAT_OK:'Battery recovered', LOAD_CUT:'Solar controller cut the load', HEARTBEAT:'Periodic report',
       TAMPER:'Switch tampering', S2_DECOY:'S2 used without the code', CODE_NO_ALARM:'Code entered with no alarm', CODE_NOT_SILENCED:'Code entered before S1 silenced',
       CODE_WHILE_S1_ON:'Code entered while S1 still ON', CODE_AFTER_RESET:'Code repeated after reset', CODE_LEFT_ON:'Code switches left ON', CODE_PRESET:'Code switches were already ON', CODE_GUESSING:'Reset code being guessed'},
-  liveSw:'Live mode: switch positions follow the node.', tapSound:'🔊 Tap to sound the siren', sndOn:'Siren on, tap to mute', sndOff:'Siren muted, tap to unmute',
+  liveSw:'Live mode: switch positions follow the node.', waitData:s => `waiting for node data (${s} s)`, tapSound:'🔊 Tap to sound the siren', sndOn:'Siren on, tap to mute', sndOff:'Siren muted, tap to unmute',
   eySens:'Monitoring', eyCtl:'Control', eyPw:'Energy', eyLog:'History', swRole:['Silence','Code','Code','Code'],
   flowIdle:'Standby. No switch needed.', flowAlarm:'Alarm! Raise S1 to silence the bell.',
   flowSil:'Silenced. Lower S1 again to open the 20-second code window.', flowWin:'Code window open, enter the code now',
@@ -808,32 +809,53 @@ function goSim(why) {
   }
   modeWhy = why; setMode();
 }
-async function live() {
-  try {
-    const r = await fetch(DB_URL.replace(/\/$/, '') + '/live.json', {cache:'no-store'});
-    const j = await r.json();
-    if (!j || typeof j !== 'object' || !(Date.now() - Number(j.t) < 15000)) { goSim(''); return; }
-    if (mode !== 'live') { mode = 'live'; modeWhy = ''; setMode(); }
-    if (typeof j.state === 'string' && j.state !== S.state) S.since = Date.now();
-    for (const k of ['state', 'src']) if (typeof j[k] === 'string') S[k] = j[k];
-    for (const k of ['T', 'Tb', 'fault', 'sw']) if (Array.isArray(j[k])) S[k] = j[k].map((v, i) => v == null || v === 'NA' ? (S[k][i] ?? 0) : Number(v));
-    for (const k of ['smk', 'smkBase', 'lampG', 'lampR', 'bell', 'V', 'rearm', 't']) if (j[k] != null && isFinite(Number(j[k]))) S[k] = Number(j[k]);
-    S.win = 0;
-    if (j.ev && j.ev.seq !== liveSeq) {
-      liveSeq = j.ev.seq;
-      const ty = String(j.ev.type || '');
-      if (liveSeen) pushEv(ty, String(j.ev.line || ''));
-      else events.unshift({t:Date.now(), type:ty, line:String(j.ev.line || '')});
-    }
-    liveSeen = true;
-    render();
-  } catch (e) { goSim('net'); }
+// live link: Firebase streaming (instant) with a slow poll as backup; short gaps keep the last live values
+let lastRx = 0, lastT = 0, waitTimer = 0;
+const BASE = DB_URL.replace(/\/$/, '');
+function applyLive(j) {
+  if (!j || typeof j !== 'object' || !isFinite(Number(j.t))) return;
+  const tt = Number(j.t);
+  if (!lastRx && Date.now() - tt > 60000) { goSim(''); return; }       // node already offline when the page opened
+  if (tt !== lastT) { lastT = tt; lastRx = Date.now(); }
+  if (Date.now() - lastRx > 30000) return;
+  if (mode !== 'live') { mode = 'live'; modeWhy = ''; setMode(); }
+  if (typeof j.state === 'string' && j.state !== S.state) S.since = Date.now();
+  for (const k of ['state', 'src']) if (typeof j[k] === 'string') S[k] = j[k];
+  for (const k of ['T', 'Tb', 'fault', 'sw']) if (Array.isArray(j[k])) S[k] = j[k].map((v, i) => v == null || v === 'NA' ? (S[k][i] ?? 0) : Number(v));
+  for (const k of ['smk', 'smkBase', 'lampG', 'lampR', 'bell', 'V', 'rearm', 't']) if (j[k] != null && isFinite(Number(j[k]))) S[k] = Number(j[k]);
+  S.win = 0;
+  if (j.ev && j.ev.seq !== liveSeq) {
+    liveSeq = j.ev.seq;
+    const ty = String(j.ev.type || '');
+    if (liveSeen) pushEv(ty, String(j.ev.line || ''));
+    else events.unshift({t:Date.now(), type:ty, line:String(j.ev.line || '')});
+  }
+  liveSeen = true;
+  render();
+}
+function watchGap() {                                                  // runs every second while live
+  if (mode !== 'live') return;
+  const gap = Math.round((Date.now() - lastRx) / 1000);
+  if (gap > 30) { goSim('net'); return; }
+  const m = $('mode');
+  m.classList.toggle('wait', gap >= 5);
+  $('modeT').textContent = t('liveT') + (gap >= 5 ? ' · ' + t('waitData')(gap) : '');
+}
+async function poll() {
+  try { const r = await fetch(BASE + '/live.json', {cache:'no-store'}); applyLive(await r.json()); }
+  catch (e) { if (!lastRx || (mode === 'live' && Date.now() - lastRx > 30000)) goSim('net'); }
+}
+function startStream() {
+  if (!window.EventSource) return;
+  const es = new EventSource(BASE + '/live.json');
+  const onData = e => { try { const m = JSON.parse(e.data); if (m && m.path === '/') applyLive(m.data); } catch (err) {} };
+  es.addEventListener('put', onData); es.addEventListener('patch', onData);
 }
 
 buildRows(); applyLang();
 addEv('BOOT');
 const forceDemo = location.hash === '#demo';
-if (DB_URL && !forceDemo) { setInterval(live, 1000); live(); }
+if (DB_URL && !forceDemo) { startStream(); poll(); setInterval(poll, 4000); setInterval(watchGap, 1000); }
 render();
 }
 </script>
