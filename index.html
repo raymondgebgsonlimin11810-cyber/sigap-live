@@ -922,15 +922,15 @@ let latest = null, lang3 = document.documentElement.lang || 'id';
 window.sigap3d = s => { latest = s; };
 
 const TXT = {
-  id: {names:{all:'Utuh', solar:'Panel surya', top:'Lampu & lonceng', door:'Layar', inside:'Dalam kotak', sw:'Sakelar', smoke:'Sensor asap', probe:'Probe'},
+  id: {names:{all:'Utuh', solar:'Panel surya', top:'Lampu & lonceng', door:'Layar', inside:'Dalam kotak', sw:'Sakelar', smoke:'Sensor asap', probe:'Probe', cut:'Potongan kaki'},
        caps:{all:'', solar:'Panel surya mengisi aki 12 V lewat pengontrol surya di dalam kotak.', top:'Lampu hijau = aman, lampu merah = alarm atau dibungkam. Lonceng dipukul servo.',
              door:'LCD di balik jendela akrilik: suhu, asap dan status node.', inside:'Pelat dalam kotak: Mega + screw shield, relay 2 kanal, ESP32, perfboard, 4 konektor tuas; pengontrol surya di dinding kiri, aki di lantai.',
-             sw:'Empat sakelar di dinding kanan. Klik tuasnya untuk mencoba (mode simulasi).', smoke:'Sensor asap MQ-2 di ruang berventilasi di bawah kotak.', probe:'Empat probe suhu NTC di ujung kaki dan tiang, di kedalaman berbeda di dalam gambut.'},
+             sw:'Empat sakelar di dinding kanan. Klik tuasnya untuk mencoba (mode simulasi).', smoke:'Sensor asap MQ-2 di ruang berventilasi di bawah kotak.', probe:'Empat probe suhu NTC di ujung kaki dan tiang, di kedalaman berbeda di dalam gambut.', cut:'Kaki dibelah: termistor NTC dibungkus foil aluminium di ujung kaki berongga. Kabelnya naik di dalam kaki dan lengan, lalu dililitkan pada tiang tengah menuju papan di dalam kotak.'},
        danger:'Status BAHAYA: hanya tampilan Utuh dan Sakelar.', liveSw:'Mode langsung: posisi sakelar mengikuti node.', fail:'Model 3D tidak bisa dimuat di perangkat ini.'},
-  en: {names:{all:'Whole', solar:'Solar panel', top:'Lamps & bell', door:'Display', inside:'Inside the box', sw:'Switches', smoke:'Smoke sensor', probe:'Probes'},
+  en: {names:{all:'Whole', solar:'Solar panel', top:'Lamps & bell', door:'Display', inside:'Inside the box', sw:'Switches', smoke:'Smoke sensor', probe:'Probes', cut:'Leg section'},
        caps:{all:'', solar:'The solar panel charges the 12 V battery through the solar controller inside the box.', top:'Green lamp = safe, red lamp = alarm or silenced. A servo strikes the bell.',
              door:'The LCD behind the acrylic window: temperatures, smoke and node status.', inside:'The plate inside: Mega + screw shield, 2-channel relay, ESP32, perfboard, 4 lever connectors; solar controller on the left wall, battery on the floor.',
-             sw:'Four switches on the right wall. Click a lever to try it (simulation mode).', smoke:'MQ-2 smoke sensor in a vented chamber under the box.', probe:'Four NTC temperature probes at the tips of the legs and the pole, at different depths in the peat.'},
+             sw:'Four switches on the right wall. Click a lever to try it (simulation mode).', smoke:'MQ-2 smoke sensor in a vented chamber under the box.', probe:'Four NTC temperature probes at the tips of the legs and the pole, at different depths in the peat.', cut:'Leg cut open: the NTC thermistor, wrapped in aluminium foil, sits at the tip of the hollow leg. Its cable runs up inside the leg and arm, then winds around the centre pole to the board in the box.'},
        danger:'DANGER status: only the Whole and Switches views.', liveSw:'Live mode: switch positions follow the node.', fail:'The 3D model cannot load on this device.'}
 };
 
@@ -1045,21 +1045,48 @@ async function build() {
   const triS = new THREE.Shape(); ARMS.forEach((a, i) => triS[i ? 'lineTo' : 'moveTo'](Math.cos(a) * .12, Math.sin(a) * .12));
   const triG = new THREE.ExtrudeGeometry(triS, { depth: .004, bevelEnabled: false }); triG.rotateX(Math.PI / 2);
   add(triG, plateM, [0, AY + TB / 2 + .004, 0]);
-  const probes = [];
-  [[10, .56], [130, .62], [250, .58]].forEach(([deg, depth]) => {
+  const probes = [], foilMats = [], cutWalls = [], WT = .002;
+  const foilGeo = new THREE.CylinderGeometry(.0095, .0095, .06, 18, 12);
+  { const fp = foilGeo.attributes.position; for (let i = 0; i < fp.count; i++) { const x = fp.getX(i), z = fp.getZ(i), r = Math.hypot(x, z); if (r > .001) { const k = 1 + (Math.random() - .5) * .22; fp.setX(i, x * k); fp.setZ(i, z * k); } } foilGeo.computeVertexNormals(); }
+  const sensCable = (pts, r = .0024, c = 0x151515) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(q => new THREE.Vector3(...q)), false, 'catmullrom', .12), 64, r, 6), M(c, { roughness: .55 }), [0, 0, 0], scene, false);
+  [[10, .56], [130, .62], [250, .58]].forEach(([deg, depth], li) => {
     const a = deg * Math.PI / 180, cx = Math.cos(a), cz = Math.sin(a);
     const gus = add(new THREE.BoxGeometry(.07, .045, .003), plateM, [cx * .058, AY + TB / 2 + .026, cz * .058]); gus.rotation.y = -a;   // thin gusset plate
-    const arm = add(new THREE.BoxGeometry(L - .02, TB, TB), mat.galv, [cx * (L / 2 + .04), AY, cz * (L / 2 + .04)]); arm.rotation.y = -a;
+    // hollow square-tube arm (local x along the arm); the +z wall is removed in the leg-section view
+    const arm = new THREE.Group(); arm.position.set(cx * (L / 2 + .04), AY, cz * (L / 2 + .04)); arm.rotation.y = -a; scene.add(arm);
+    const al = L - .02;
+    B(al, WT, TB, mat.galv, [0, TB / 2 - WT / 2, 0], arm); B(al, WT, TB, mat.galv, [0, -TB / 2 + WT / 2, 0], arm);
+    B(al, TB, WT, mat.galv, [0, 0, -TB / 2 + WT / 2], arm); const af = B(al, TB, WT, mat.galv, [0, 0, TB / 2 - WT / 2], arm);
     add(new THREE.BoxGeometry(.04, .04, .04), elbowM, [cx * R, AY, cz * R]).rotation.y = -a;
-    add(new THREE.BoxGeometry(TB, depth, TB), mat.galv, [cx * R, -depth / 2, cz * R]).rotation.y = -a;
+    // hollow buried leg (local y down)
+    const leg = new THREE.Group(); leg.position.set(cx * R, -depth / 2, cz * R); leg.rotation.y = -a; scene.add(leg);
+    B(WT, depth, TB, mat.galv, [-TB / 2 + WT / 2, 0, 0], leg); B(WT, depth, TB, mat.galv, [TB / 2 - WT / 2, 0, 0], leg);
+    B(TB, depth, WT, mat.galv, [0, 0, -TB / 2 + WT / 2], leg); const lf = B(TB, depth, WT, mat.galv, [0, 0, TB / 2 - WT / 2], leg);
+    if (li === 0) cutWalls.push(af, lf);
     spike(cx * R, -depth, cz * R, .024);
-    probes.push([cx * R, -depth - .06, cz * R]);
+    // NTC thermistor wrapped in aluminium foil (thermal bridge) at the leg tip
+    const fm = M(0xe4e7eb, { roughness: .28, metalness: 1, emissive: 0xF26A1B, emissiveIntensity: 0 }); foilMats.push(fm);
+    const fy = -depth + .045; add(foilGeo, fm, [cx * R, fy, cz * R], scene, false);
+    // its cable: up the leg, along the inside of the arm, out at the pole, into the winding
+    sensCable([[cx * R, fy + .025, cz * R], [cx * R + .002, fy + .07, cz * R], [cx * R, -depth * .5, cz * R], [cx * R, AY - .004, cz * R], [cx * (R - .02), AY, cz * (R - .02)],
+               [cx * .3, AY, cz * .3], [cx * .07, AY, cz * .07], [cx * .045, AY + .02, cz * .045], [Math.cos(a + .6) * .03, .045, Math.sin(a + .6) * .03]]);
+    probes.push([cx * R, fy, cz * R]);
   });
+  // the four probe cables combine and are wound around the centre pole up to the gland under the box
+  [0, .45, .9, 1.35].forEach((ph, k) => {
+    const pts = []; const y0 = .045, y1 = .78, turns = 6.5;
+    for (let i = 0; i <= 90; i++) { const u = i / 90, an = ph + u * turns * Math.PI * 2, y = y0 + u * (y1 - y0); pts.push([Math.cos(an) * .0295, y, Math.sin(an) * .0295]); }
+    const last = pts[pts.length - 1];
+    pts.push([last[0] * .6, .8, .05], [(k - 1.5) * .003, .806, .1], [(k - 1.5) * .003, .818, .112]);
+    sensCable(pts, .0026, [0x151515, 0x2a2a2a, 0x151515, 0x3a3a3a][k]);
+  });
+  const cutLight = new THREE.PointLight(0xfff1e0, 0, 1.2); cutLight.position.set(.62, -.22, .45); scene.add(cutLight);
+  const legCut = on => { cutWalls.forEach(w => { w.visible = !on; }); cutLight.intensity = on ? 1.6 : 0; };
   probes.push([0, -.34, 0]);
   const glowTex = radial([[0, 'rgba(255,190,90,1)'], [.4, 'rgba(242,106,27,.55)'], [1, 'rgba(242,106,27,0)']]);
   const probeObjs = probes.map(([x, y, z], i) => {
-    const m = mat.probe.clone();
-    add(new THREE.CylinderGeometry(.007, .004, .05, 12), m, [x, y - .02, z]);
+    const m = i < 3 ? foilMats[i] : mat.probe.clone();
+    if (i === 3) add(new THREE.CylinderGeometry(.007, .004, .05, 12), m, [x, y - .02, z]);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, opacity: 0, blending: THREE.AdditiveBlending }));
     sp.position.set(x, y - .03, z); sp.scale.setScalar(.1); scene.add(sp);
     const lbl = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(96, 48, g => { g.fillStyle = 'rgba(42,29,21,.85)'; g.beginPath(); g.roundRect(4, 6, 88, 36, 18); g.fill(); g.fillStyle = '#F3EBE2'; g.font = '800 24px "Plus Jakarta Sans",sans-serif'; g.textAlign = 'center'; g.fillText('T' + (i + 1), 48, 33); }), transparent: true }));
@@ -1215,20 +1242,49 @@ async function build() {
          [-.156, 1.12, .06], [-.156, .96, .06], [-.155, .88, .064], [-.15, .835, .075], [-.125, .815, .1], [-.098, .812, .112], [-.09, .818, .112]], .004);
   [1.33, 1.27].forEach(y => add(new THREE.TorusGeometry(.031, .0022, 6, 24), mat.rubber, [0, y, 0]).rotation.x = Math.PI / 2);   // cable ties
   wire([[-.09, -.165, -.035], [-.1, -.1, -.04], [-.11, -.02, -.04], [-.112, .015, -.035]], 0x111111, .003);   // gland to solar controller PV input
-  // probe cable: from the gland under the box, tied flat along the pole down to the buried legs
-  cable([[0, .815, .112], [0, .78, .09], [.02, .7, .035], [.026, .55, .026], [.026, .25, .026], [.026, .05, .026], [.026, -.05, .026]], .0035);
 
   // ---------- fire and smoke on the land ----------
   const SPOT = [[.48, -.3], [-.3, .48], [-.5, -.15], [-.15, -.5]];
   const fireG = new THREE.Group(); scene.add(fireG); fireG.visible = false;
-  const scorch = add(new THREE.CircleGeometry(.3, 32), new THREE.MeshBasicMaterial({ color: 0x140c07, transparent: true, opacity: 0, depthWrite: false }), [0, .003, 0], fireG, false);
+  // shader fire: billboarded flame sheets driven by domain-warped noise, over a smouldering, glowing peat patch
+  const fireT = { value: 0 };
+  const NOISE = `float hh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float nn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hh(i), hh(i + vec2(1, 0)), f.x), mix(hh(i + vec2(0, 1)), hh(i + vec2(1, 1)), f.x), f.y); }
+    float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 5; i++) { v += a * nn(p); p = p * 2.03 + 1.7; a *= .5; } return v; }`;
+  const FVS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
+  const flameFS = `uniform float uT, uSeed, uI; varying vec2 vUv; ${NOISE}
+    void main(){
+      vec2 uv = vUv; float t = uT * 1.3 + uSeed * 11.;
+      vec2 q = vec2(uv.x * 2.6 + uSeed, uv.y * 2.0 - t * 1.9);
+      float d = fbm(q + vec2(fbm(q * 1.4 + vec2(0., -t)) * 1.2, 0.));
+      float x = (uv.x - .5) * 2.;
+      float w = (1. - uv.y) * .95 + .08;                         // the flame narrows upward
+      float body = 1. - smoothstep(.0, 1., abs(x + (d - .5) * .7 * uv.y) / w);
+      float f = body * (1.25 - uv.y * 1.05) + (d - .55) * (.6 + uv.y * .9);
+      f = clamp(f * 1.6 - .15, 0., 1.) * smoothstep(0., .08, uv.y + .02);
+      vec3 c = mix(vec3(.45, .04, .0), vec3(1., .33, .03), smoothstep(.05, .4, f));
+      c = mix(c, vec3(1., .72, .25), smoothstep(.45, .75, f));
+      c = mix(c, vec3(1., .95, .8), smoothstep(.8, 1., f));
+      gl_FragColor = vec4(c, smoothstep(.04, .3, f) * uI);
+    }`;
+  const charFS = `uniform float uT, uA; varying vec2 vUv; ${NOISE}
+    void main(){
+      vec2 p = (vUv - .5) * 2.; float r = length(p);
+      float edge = 1. - smoothstep(.45, 1., r + (fbm(p * 3.) - .5) * .45);
+      float cr = fbm(p * 6. + vec2(uT * .05, uT * .12));
+      float glow = smoothstep(.56, .74, cr) * (1. - smoothstep(.1, .85, r)) * (.6 + .4 * sin(uT * 2.3 + cr * 25.));
+      vec3 col = mix(vec3(.04, .025, .018), vec3(.16, .1, .06), fbm(p * 14.));
+      col += vec3(1., .32, .04) * glow * 1.8 + vec3(1., .7, .3) * pow(glow, 3.) ;
+      gl_FragColor = vec4(col, edge * uA);
+    }`;
+  const scorch = add(new THREE.PlaneGeometry(.7, .7), new THREE.ShaderMaterial({ uniforms: { uT: fireT, uA: { value: 0 } }, vertexShader: FVS, fragmentShader: charFS, transparent: true, depthWrite: false }), [0, .004, 0], fireG, false);
   scorch.rotation.x = -Math.PI / 2;
-  const flameMats = [0xff3d14, 0xff8a1f, 0xffe08a].map(c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   const flames = [];
-  [[0, 0, 1], [-.09, .05, .7], [.08, -.06, .75], [.05, .09, .55], [-.06, -.08, .6]].forEach(([x, z, s]) => {
-    const g = new THREE.Group(); g.position.set(x, 0, z); fireG.add(g);
-    [[.07, .34, 0], [.05, .26, 1], [.028, .16, 2]].forEach(([r, h, k]) => { const c = new THREE.Mesh(new THREE.ConeGeometry(r * s, h * s, 14, 1, true), flameMats[k]); c.position.y = h * s / 2; g.add(c); });
-    g.userData = { s, ph: Math.random() * 6 }; flames.push(g);
+  [[0, 0, 1], [-.1, .05, .72], [.09, -.06, .78], [.05, .1, .56], [-.07, -.09, .62], [.13, .05, .45], [-.03, .14, .42], [-.14, -.02, .4], [.02, -.13, .5]].forEach(([x, z, s]) => {
+    const geo = new THREE.PlaneGeometry(.24 * s, .52 * s); geo.translate(0, .26 * s - .01, 0);
+    const m = add(geo, new THREE.ShaderMaterial({ uniforms: { uT: fireT, uSeed: { value: Math.random() * 10 }, uI: { value: 1 } }, vertexShader: FVS, fragmentShader: flameFS,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), [x, 0, z], fireG, false);
+    m.renderOrder = 5; m.userData = { s, ph: Math.random() * 6 }; flames.push(m);
   });
   const fireLight = new THREE.PointLight(0xff7a2a, 0, 2.4); fireLight.position.y = .3; fireG.add(fireLight);
   const emberTex = radial([[0, 'rgba(255,220,140,1)'], [1, 'rgba(255,120,40,0)']]);
@@ -1255,7 +1311,7 @@ async function build() {
   const VIEWS = {
     all: [[2.3, 1.35, 3.0], [0, .38, 0]], solar: [[.55, 2.0, .95], [0, 1.45, 0]], top: [[.22, 1.36, .78], [0, 1.2, .13]],
     door: [[.08, 1.08, .75], [0, 1.03, .11]], inside: [[-.05, 1.04, .72], [0, .99, .04]], sw: [[.62, 1.02, .22], [.13, 1.0, .11]],
-    smoke: [[.42, .6, .5], [.07, .8, .12]], probe: [[1.5, .05, 1.35], [.2, -.36, .05]],
+    smoke: [[.42, .6, .5], [.07, .8, .12]], probe: [[1.5, .05, 1.35], [.2, -.36, .05]], cut: [[.9, -.16, 1.45], [.25, -.38, .06]],
   };
   const cap = document.getElementById('m3cap'), vbox = document.getElementById('m3views');
   let cur = 'all', tw = null, doorTarget = 0, capUntil = 0, danger = false;
@@ -1268,7 +1324,7 @@ async function build() {
     if (danger && !['all', 'sw'].includes(k)) return;
     cur = k; const [p, t] = VIEWS[k];
     tw = { p0: cam.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(...p), t1: new THREE.Vector3(...t), s: performance.now() };
-    controls.autoRotate = k === 'all'; doorTarget = k === 'inside' ? 1.95 : 0;
+    controls.autoRotate = k === 'all'; doorTarget = k === 'inside' ? 1.95 : 0; legCut(k === 'cut');
     if (!quiet) setCap((TXT[lang3] || TXT.id).caps[k]);
     vbox.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === k));
   }
@@ -1323,8 +1379,9 @@ async function build() {
         if (spot !== F.hi) spot = F.hi;
         fireG.position.set(SPOT[spot][0], 0, SPOT[spot][1]);
         const sc = .5 + F.f * .9;
-        flames.forEach(g => { const u = g.userData, fl = 1 + Math.sin(now / 90 + u.ph) * .12 + Math.sin(now / 37 + u.ph * 2) * .06; g.scale.set(sc, sc * fl, sc); g.rotation.y = now / 900 + u.ph; });
-        scorch.material.opacity = .75 * F.f; scorch.scale.setScalar(.7 + F.f);
+        flames.forEach(g => { const u = g.userData, fl = 1 + Math.sin(now / 140 + u.ph) * .08 + Math.sin(now / 53 + u.ph * 2) * .05; g.scale.set(sc, sc * fl, sc);
+          g.rotation.y = Math.atan2(cam.position.x - fireG.position.x - g.position.x, cam.position.z - fireG.position.z - g.position.z); });
+        scorch.material.uniforms.uA.value = .95 * Math.min(1, F.f * 1.5); scorch.scale.setScalar(.7 + F.f * .8);
         fireLight.intensity = 1.5 + F.f * 3 + Math.sin(now / 60) * .4;
         sparks.forEach(p => { const ph = ((now / 1600) + p.userData.ph) % 1; p.position.set(Math.sin(p.userData.ph * 20) * .12, ph * .7 * sc, Math.cos(p.userData.ph * 17) * .12); p.material.opacity = 1 - ph; });
       }
@@ -1352,7 +1409,7 @@ async function build() {
       const key = (off ? 'off' : '') + s.l1 + '|' + s.l2;
       if (key !== lastLcd) { lastLcd = key; lcdLines = [s.l1 || '', s.l2 || '']; drawDoor(); }
     }
-    grassT.value = now / 1000;
+    grassT.value = now / 1000; fireT.value = now / 1000;
     controls.update(); renderer.render(scene, cam);
   }
   let running = false;
