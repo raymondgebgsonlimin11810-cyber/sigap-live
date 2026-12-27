@@ -31,6 +31,9 @@ button{font:inherit}
 @keyframes pulse{50%{opacity:.25}}
 .mode .mbtn{margin-left:auto;border:2px solid #2A1D15;background:#FFF7E0;color:#2A1D15;border-radius:99px;font-weight:800;font-size:13px;padding:4px 14px;cursor:pointer;min-height:32px}
 .mode.live .mbtn{display:none}
+.health{display:flex;flex-wrap:wrap;gap:6px 8px;margin:4px 0 12px}.health span{display:inline-flex;align-items:center;gap:6px;border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:99px;padding:4px 11px;font-size:13px;font-weight:700;background:light-dark(#FBF7F2,#1C1510)}
+.health span small{font-weight:600;color:var(--muted)}.health .bad{border-color:var(--bad);color:var(--bad)}.health .warn{border-color:var(--warn);color:var(--warn)}.health .ok{border-color:var(--ok)}
+.sig{display:inline-flex;align-items:flex-end;gap:2px;height:12px}.sig i{width:3px;background:var(--line);border-radius:1px}.sig i.on{background:currentColor}
 .mode.live.wait{background:#8A6A1E}.mode.live.wait b::before{background:#F2B705;animation:pulse .6s infinite}
 @media(max-width:640px){.brand{font-size:18px}.brand small,.clock{display:none}.brand svg{width:32px;height:32px}.bar1{padding:6px 14px}
 .mode{font-size:13px;line-height:1.35}.mode .wrap{padding:6px 14px;flex-wrap:nowrap}.mode #modeS{flex:1}.mode b{display:none}.mode .mbtn{padding:3px 10px;font-size:12px}}
@@ -271,6 +274,7 @@ body.alarm .state{animation:sflash .8s steps(2) infinite}@keyframes sflash{50%{o
 
 <section class="band" id="events" style="padding-top:0"><div class="wrap card">
 <span class="eyebrow" data-i="eyLog"></span><h2 style="font-size:24px" data-i="logH"></h2><p class="lead" style="margin-bottom:8px" data-i="logL"></p>
+<div class="health" id="health"></div>
 <ul class="log" id="log"></ul>
 </div></section>
 
@@ -347,10 +351,15 @@ id: {
   since:'Sejak',
   ev:{BOOT:'Node menyala', ALARM_TEMP:'Alarm panas', ALARM_SMOKE:'Alarm asap', ALARM_BOTH:'Alarm panas dan asap', ALARM_ESCALATE:'Sumber baru, lonceng lagi',
       ALARM_REPEAT:'Pengingat alarm', SILENCED:'Lonceng dibungkam (S1)', UNSILENCED:'Waktu kode habis, lonceng lagi', RESET_CODE:'Reset dengan kode', REARM:'Jeda setelah reset dimulai',
-      REARM_END:'Pemantauan penuh lagi', CLEAR:'Aman lagi dengan sendirinya', LOWBAT:'Aki rendah', BAT_OK:'Aki pulih', LOAD_CUT:'Pengontrol surya memutus beban', HEARTBEAT:'Laporan berkala',
+      REARM_END:'Pemantauan penuh lagi', CLEAR:'Aman lagi dengan sendirinya', HB:'Laporan berkala', LINK_GAP:'Koneksi', LOWBAT:'Aki rendah', BAT_OK:'Aki pulih', LOAD_CUT:'Pengontrol surya memutus beban', HEARTBEAT:'Laporan berkala',
       TAMPER:'Gangguan sakelar', S2_DECOY:'S2 dimainkan tanpa kode', CODE_NO_ALARM:'Kode dimasukkan padahal tidak ada alarm', CODE_NOT_SILENCED:'Kode dimasukkan sebelum S1 membungkam',
       CODE_WHILE_S1_ON:'Kode dimasukkan saat S1 masih ON', CODE_AFTER_RESET:'Kode diulang setelah reset', CODE_LEFT_ON:'Sakelar kode dibiarkan ON', CODE_PRESET:'Sakelar kode sudah ON sebelumnya', CODE_GUESSING:'Kode reset ditebak-tebak'},
-  liveSw:'Mode langsung: posisi sakelar mengikuti node.', waitData:s => `menunggu data node (${s} s)`, tapSound:'🔊 Ketuk untuk bunyikan sirene', sndOn:'Sirene menyala, ketuk untuk membisukan', sndOff:'Sirene dibisukan, ketuk untuk menyalakan',
+  liveSw:'Mode langsung: posisi sakelar mengikuti node.', waitData:s => `menunggu data node (${s} s)`, megaSilent:s => `ESP32 tersambung, tapi Mega tidak mengirim data (${s} s)`,
+  hSim:'Mode simulasi: belum ada data koneksi dari node.', hOld:'Perbarui ESP32 ke rev 3 untuk data kesehatan koneksi.',
+  hSig:'Sinyal WiFi', hUp:'Unggah', hAlive:'ESP32 hidup', hRst:'Restart terakhir', hDrops:'WiFi putus', hFails:'Gagal unggah', hMega:'Data Mega',
+  qOk:'baik', qFair:'cukup', qWeak:'lemah', qBad:'sangat lemah', ago:'lalu',
+  rst:{'power-on':'nyala normal', 'BROWNOUT':'TEGANGAN DROP (brownout)', 'software':'restart program', 'panic':'program crash', 'watchdog':'macet (watchdog)', 'external':'tombol reset'},
+  gap:(s, why) => `Data terputus ${s} s: ${why}`, gRst:r => `ESP32 restart (${r})`, gWifi:'WiFi hotspot terputus', gFail:'unggah ke server gagal (internet hotspot)', gMega:'Mega berhenti mengirim (kabel D18 → RX2 atau Mega restart)', gLag:d => `jaringan lambat${d}`, tapSound:'🔊 Ketuk untuk bunyikan sirene', sndOn:'Sirene menyala, ketuk untuk membisukan', sndOff:'Sirene dibisukan, ketuk untuk menyalakan',
   eySens:'Pemantauan', eyCtl:'Kendali', eyPw:'Energi', eyLog:'Riwayat', swRole:['Bungkam','Kode','Kode','Kode'],
   flowIdle:'Siaga. Sakelar tidak perlu disentuh.', flowAlarm:'Alarm! Naikkan S1 untuk membungkam lonceng.',
   flowSil:'Dibungkam. Turunkan S1 lagi untuk membuka jendela kode 20 detik.', flowWin:'Jendela kode terbuka, masukkan kode sekarang',
@@ -400,10 +409,15 @@ en: {
   since:'Since',
   ev:{BOOT:'Node started', ALARM_TEMP:'Heat alarm', ALARM_SMOKE:'Smoke alarm', ALARM_BOTH:'Heat and smoke alarm', ALARM_ESCALATE:'New source, bell again',
       ALARM_REPEAT:'Alarm reminder', SILENCED:'Bell silenced (S1)', UNSILENCED:'Code window expired, bell again', RESET_CODE:'Reset by code', REARM:'Post-reset delay started',
-      REARM_END:'Full monitoring again', CLEAR:'Cleared by itself', LOWBAT:'Battery low', BAT_OK:'Battery recovered', LOAD_CUT:'Solar controller cut the load', HEARTBEAT:'Periodic report',
+      REARM_END:'Full monitoring again', CLEAR:'Cleared by itself', HB:'Periodic report', LINK_GAP:'Link', LOWBAT:'Battery low', BAT_OK:'Battery recovered', LOAD_CUT:'Solar controller cut the load', HEARTBEAT:'Periodic report',
       TAMPER:'Switch tampering', S2_DECOY:'S2 used without the code', CODE_NO_ALARM:'Code entered with no alarm', CODE_NOT_SILENCED:'Code entered before S1 silenced',
       CODE_WHILE_S1_ON:'Code entered while S1 still ON', CODE_AFTER_RESET:'Code repeated after reset', CODE_LEFT_ON:'Code switches left ON', CODE_PRESET:'Code switches were already ON', CODE_GUESSING:'Reset code being guessed'},
-  liveSw:'Live mode: switch positions follow the node.', waitData:s => `waiting for node data (${s} s)`, tapSound:'🔊 Tap to sound the siren', sndOn:'Siren on, tap to mute', sndOff:'Siren muted, tap to unmute',
+  liveSw:'Live mode: switch positions follow the node.', waitData:s => `waiting for node data (${s} s)`, megaSilent:s => `ESP32 connected, but the Mega sends no data (${s} s)`,
+  hSim:'Simulation mode: no link data from the node yet.', hOld:'Update the ESP32 to rev 3 for link-health data.',
+  hSig:'WiFi signal', hUp:'Upload', hAlive:'ESP32 up', hRst:'Last restart', hDrops:'WiFi drops', hFails:'Failed uploads', hMega:'Mega data',
+  qOk:'good', qFair:'fair', qWeak:'weak', qBad:'very weak', ago:'ago',
+  rst:{'power-on':'normal power-on', 'BROWNOUT':'VOLTAGE DIP (brownout)', 'software':'software restart', 'panic':'program crash', 'watchdog':'hang (watchdog)', 'external':'reset button'},
+  gap:(s, why) => `Data gap ${s} s: ${why}`, gRst:r => `ESP32 restarted (${r})`, gWifi:'hotspot WiFi dropped', gFail:'uploads to the server failed (hotspot internet)', gMega:'Mega stopped sending (D18 → RX2 wire or Mega restart)', gLag:d => `slow network${d}`, tapSound:'🔊 Tap to sound the siren', sndOn:'Siren on, tap to mute', sndOff:'Siren muted, tap to unmute',
   eySens:'Monitoring', eyCtl:'Control', eyPw:'Energy', eyLog:'History', swRole:['Silence','Code','Code','Code'],
   flowIdle:'Standby. No switch needed.', flowAlarm:'Alarm! Raise S1 to silence the bell.',
   flowSil:'Silenced. Lower S1 again to open the 20-second code window.', flowWin:'Code window open, enter the code now',
@@ -759,7 +773,7 @@ function render() {
   // log
   const ev = t('ev');
   $('log').innerHTML = events.length ? events.map(e => {
-    const tp = TAMPERS.includes(e.type), bad = tp || /ALARM|UNSIL|LOAD_CUT/.test(e.type), mid = /SILENC|LOWBAT|REARM$/.test(e.type);
+    const tp = TAMPERS.includes(e.type), bad = tp || /ALARM|UNSIL|LOAD_CUT/.test(e.type), mid = /SILENC|LOWBAT|REARM$|LINK_GAP/.test(e.type);
     return `<li><span class="num">${esc(hhmm(e.t))}</span><span class="pill" style="background:${bad ? 'var(--bad)' : mid ? 'var(--warn)' : 'var(--line)'};color:${bad ? '#fff' : 'var(--ink)'}">${esc(tp ? t('tamper') : (ev[e.type] || e.type))}</span><code>${esc(tp ? ev[e.type] + ' · ' : '')}${esc(e.line)}</code></li>`;
   }).join('') : `<li><span></span><span style="color:var(--muted)">${esc(t('noEv'))}</span></li>`;
   const tOn = Date.now() < tamperUntil;
@@ -780,6 +794,24 @@ function render() {
   $('plumeF').setAttribute('opacity', F.f ? Math.min(1, .5 + F.f * .5).toFixed(2) : '0'); $('plumeF').setAttribute('transform', `translate(${fx} 0)`);
   sc.querySelectorAll('.swhit').forEach(r => r.style.pointerEvents = live ? 'none' : '');
   $('sw2d').innerHTML = S.sw.map((on, i) => { const y = 117 + i * 11; return `<circle cx="363" cy="${y}" r="2.2" fill="#C9D1C4"/><line x1="363" y1="${y}" x2="371" y2="${on ? y - 5 : y + 5}" stroke="${on ? '#F26A1B' : '#9AA3A8'}" stroke-width="2.6" stroke-linecap="round"/>`; }).join('');
+  // link health strip (from ESP32 rev 3 diag)
+  let hh;
+  if (!live) hh = `<span><small>${esc(t('hSim'))}</small></span>`;
+  else if (!D) hh = `<span class="warn">${esc(t('hOld'))}</span>`;
+  else {
+    const r = Number(D.rssi), q = r >= -60 ? 4 : r >= -70 ? 3 : r >= -80 ? 2 : 1, ql = [, t('qBad'), t('qWeak'), t('qFair'), t('qOk')][q];
+    const cls = q >= 3 ? 'ok' : q === 2 ? 'warn' : 'bad';
+    const up = Number(D.up) || 0, upTxt = up >= 3600 ? Math.floor(up / 3600) + ' h ' + Math.floor(up % 3600 / 60) + ' m' : Math.floor(up / 60) + ' m ' + (up % 60) + ' s';
+    const sig = [1, 2, 3, 4].map(k => `<i class="${k <= q ? 'on' : ''}" style="height:${k * 3}px"></i>`).join('');
+    hh = `<span class="${cls}"><span class="sig">${sig}</span>${esc(t('hSig'))} ${r} dBm <small>${esc(ql)}</small></span>`
+       + `<span class="${D.lat > 2500 ? 'warn' : ''}">${esc(t('hUp'))} ${D.lat} ms</span>`
+       + `<span>${esc(t('hAlive'))} ${upTxt}</span>`
+       + `<span class="${D.rst === 'BROWNOUT' ? 'bad' : ''}">${esc(t('hRst'))}: ${esc(rstText(D.rst))}</span>`
+       + `<span class="${D.drops ? 'warn' : ''}">${esc(t('hDrops'))} ${D.drops}×</span>`
+       + `<span class="${D.fails ? 'warn' : ''}">${esc(t('hFails'))} ${D.fails}</span>`
+       + `<span class="${megaQuiet() ? 'bad' : ''}">${esc(t('hMega'))} ${fmt(Number(D.mega) || 0)} s ${esc(t('ago'))}</span>`;
+  }
+  $('health').innerHTML = hh;
   // danger alert bar, page flash and siren
   const alarm = S.state === 'ALARM' && !off, sil = S.state === 'SILENCED' && !off;
   document.body.classList.toggle('alarm', alarm);
@@ -816,15 +848,19 @@ function goSim(why) {
   modeWhy = why; setMode();
 }
 // live link: Firebase streaming (instant) with a slow poll as backup; short gaps keep the last live values
-let lastRx = 0, lastT = 0, waitTimer = 0;
+let lastRx = 0, lastT = 0, D = null, prevD = null, gapFromRx = 0;
 const BASE = DB_URL.replace(/\/$/, '');
 function applyLive(j) {
   if (!j || typeof j !== 'object' || !isFinite(Number(j.t))) return;
   const tt = Number(j.t);
   if (!lastRx && Date.now() - tt > 60000) { goSim(''); return; }       // node already offline when the page opened
-  if (tt !== lastT) { lastT = tt; lastRx = Date.now(); }
+  if (tt !== lastT) {
+    const prevRx = lastRx; lastT = tt; lastRx = Date.now();
+    if (j.diag && typeof j.diag === 'object') { prevD = D; D = j.diag; }
+    if (prevRx && lastRx - prevRx >= 5000 && mode === 'live') diagnoseGap(Math.round((lastRx - prevRx) / 1000));
+  }
   if (Date.now() - lastRx > 30000) return;
-  if (mode !== 'live') { mode = 'live'; modeWhy = ''; setMode(); }
+  if (mode !== 'live') { if (!liveSeen) events.length = 0; mode = 'live'; modeWhy = ''; setMode(); }
   if (typeof j.state === 'string' && j.state !== S.state) S.since = Date.now();
   for (const k of ['state', 'src']) if (typeof j[k] === 'string') S[k] = j[k];
   for (const k of ['T', 'Tb', 'fault', 'sw']) if (Array.isArray(j[k])) S[k] = j[k].map((v, i) => v == null || v === 'NA' ? (S[k][i] ?? 0) : Number(v));
@@ -839,13 +875,24 @@ function applyLive(j) {
   liveSeen = true;
   render();
 }
+function rstText(r) { return (t('rst')[r] || r || '?'); }
+function diagnoseGap(s) {                                               // explain a gap once data is back
+  let why;
+  if (D && prevD && D.up < prevD.up) why = t('gRst')(rstText(D.rst));
+  else if (D && prevD && D.drops > prevD.drops) why = t('gWifi');
+  else if (D && prevD && D.fails > prevD.fails) why = t('gFail');
+  else if (prevD && prevD.mega > 5) why = t('gMega');
+  else why = t('gLag')(D && isFinite(D.rssi) ? ` (${D.rssi} dBm)` : '');
+  pushEv('LINK_GAP', t('gap')(s, why)); render();
+}
+function megaQuiet() { return D && isFinite(D.mega) && D.mega > 5; }
 function watchGap() {                                                  // runs every second while live
   if (mode !== 'live') return;
   const gap = Math.round((Date.now() - lastRx) / 1000);
   if (gap > 30) { goSim('net'); return; }
-  const m = $('mode');
-  m.classList.toggle('wait', gap >= 5);
-  $('modeT').textContent = t('liveT') + (gap >= 5 ? ' · ' + t('waitData')(gap) : '');
+  const quiet = megaQuiet();
+  $('mode').classList.toggle('wait', gap >= 5 || quiet);
+  $('modeT').textContent = t('liveT') + (gap >= 5 ? ' · ' + t('waitData')(gap) : quiet ? ' · ' + t('megaSilent')(Math.round(D.mega)) : '');
 }
 async function poll() {
   try { const r = await fetch(BASE + '/live.json', {cache:'no-store'}); applyLive(await r.json()); }
