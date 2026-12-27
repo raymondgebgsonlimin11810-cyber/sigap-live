@@ -997,20 +997,28 @@ async function build() {
   }
 
   // ---------- pole, bands, tripod legs, probes ----------
-  rod([0, -.8, 0], [0, 1.43, 0], .024, mat.steel);
+  // centre pole with a stake tip, as built
+  rod([0, -.28, 0], [0, 1.43, 0], .024, mat.steel);
   [.05, .13, .21, .29].forEach((y, i) => add(new THREE.CylinderGeometry(.0255, .0255, .06, 24), i % 2 ? mat.ash : mat.ember, [0, y, 0]));
+  const spikeM = M(0x161616, { roughness: .6 });
+  const spike = (x, y, z, r) => { const c = add(new THREE.ConeGeometry(r, .09, 4), spikeM, [x, y - .045, z]); c.rotation.x = Math.PI; c.rotation.y = Math.PI / 4; return c; };
+  spike(0, -.28, 0, .03);
+  // tripod: welded connector hub on the pole, three horizontal square-tube arms, corner elbows (adaptor siku),
+  // vertical square-tube legs staked into the peat; the hollow legs carry probes T1-T3, the pole carries T4
+  const HUB = .38, L = .42, TB = .026, hubM = M(0x5a4636, { roughness: .6, metalness: .4 }), elbowM = M(0xc9c6c0, { roughness: .5 });
+  add(new THREE.BoxGeometry(.1, .17, .1), hubM, [0, HUB, 0]);
   const probes = [];
-  for (const [deg, under] of [[18, .3], [72, .45], [200, .58]]) {
-    const a = deg * Math.PI / 180, dir = [Math.cos(a), Math.sin(a)];
-    const top = [dir[0] * .03, .46, dir[1] * .03], foot = [dir[0] * .42, 0, dir[1] * .42];
-    const d = new THREE.Vector3(foot[0] - top[0], -top[1], foot[2] - top[2]).normalize();
-    const tip = [foot[0] + d.x * under, d.y * under, foot[2] + d.z * under];
-    rod(top, tip, .016, mat.steel);
-    add(new THREE.CylinderGeometry(.045, .045, .008, 24), mat.ember, [foot[0], .004, foot[2]]);
-    probes.push(tip);
-  }
-  add(new THREE.TorusGeometry(.03, .009, 10, 28), mat.ember, [0, .46, 0]).rotation.x = Math.PI / 2;
-  probes.push([0, -.8, 0]);
+  [[10, .2], [130, .26], [250, .22]].forEach(([deg, depth]) => {
+    const a = deg * Math.PI / 180, cx = Math.cos(a), cz = Math.sin(a), y = HUB - .04, R = L + .03;
+    const gus = add(new THREE.BoxGeometry(.09, .12, .006), hubM, [cx * .085, HUB, cz * .085]); gus.rotation.y = -a;   // gusset plate
+    const arm = add(new THREE.BoxGeometry(L - .02, TB, TB), mat.galv, [cx * (L / 2 + .04), y, cz * (L / 2 + .04)]); arm.rotation.y = -a;
+    add(new THREE.BoxGeometry(.052, .052, .052), elbowM, [cx * R, y, cz * R]).rotation.y = -a;
+    const h = y - .026 + depth;
+    add(new THREE.BoxGeometry(TB, h, TB), mat.galv, [cx * R, (y - .026 - depth) / 2, cz * R]).rotation.y = -a;
+    spike(cx * R, -depth, cz * R, .024);
+    probes.push([cx * R, -depth - .06, cz * R]);
+  });
+  probes.push([0, -.34, 0]);
   const glowTex = radial([[0, 'rgba(255,190,90,1)'], [.4, 'rgba(242,106,27,.55)'], [1, 'rgba(242,106,27,0)']]);
   const probeObjs = probes.map(([x, y, z], i) => {
     const m = mat.probe.clone();
@@ -1203,7 +1211,7 @@ async function build() {
   const VIEWS = {
     all: [[2.3, 1.35, 3.0], [0, .38, 0]], solar: [[.55, 2.0, .95], [0, 1.45, 0]], top: [[.22, 1.36, .78], [0, 1.2, .13]],
     door: [[.08, 1.08, .75], [0, 1.03, .11]], inside: [[-.05, 1.04, .72], [0, .99, .04]], sw: [[.62, 1.02, .22], [.13, 1.0, .11]],
-    smoke: [[.42, .6, .5], [.07, .8, .12]], probe: [[1.35, .15, 1.5], [.15, -.3, .15]],
+    smoke: [[.42, .6, .5], [.07, .8, .12]], probe: [[1.45, .12, 1.25], [.22, -.24, .06]],
   };
   const cap = document.getElementById('m3cap'), vbox = document.getElementById('m3views');
   let cur = 'all', tw = null, doorTarget = 0, capUntil = 0, danger = false;
