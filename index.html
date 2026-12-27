@@ -960,14 +960,14 @@ async function build() {
 
   const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .55, metalness: 0, ...o });
   const mat = {
-    peatBody: M(0x2A1D15, { roughness: .42, metalness: .15 }),
+    peatBody: M(0x2A1D15, { roughness: .3, metalness: .55 }),
     inner: M(0x4A3A2E, { roughness: .7 }),
-    ember: M(0xF26A1B, { roughness: .38, metalness: .1 }),
+    ember: M(0xF26A1B, { roughness: .3, metalness: .35 }),
     ash: M(0xF5EFE8, { roughness: .5 }),
-    steel: M(0x3B3F44, { roughness: .32, metalness: .75 }),
+    steel: M(0x9aa1a8, { roughness: .34, metalness: .85 }),
     chrome: M(0xd7dbe0, { roughness: .18, metalness: 1 }),
-    alu: M(0xc9cdd2, { roughness: .3, metalness: .85 }),
-    galv: M(0xb9bec4, { roughness: .45, metalness: .7 }),
+    alu: M(0xc9cdd2, { roughness: .22, metalness: .95 }),
+    galv: M(0xd3d7db, { roughness: .36, metalness: .85 }),
     rubber: M(0x141414, { roughness: .85 }),
     gold: M(0xE8B23A, { roughness: .32, metalness: .8 }),
     probe: M(0xcfd4d8, { roughness: .25, metalness: .9, emissive: 0xF26A1B, emissiveIntensity: 0 }),
@@ -982,39 +982,76 @@ async function build() {
   const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), c); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   const radial = (stops) => tex(64, 64, g => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); stops.forEach(([o, c]) => r.addColorStop(o, c)); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
 
-  // ---------- ground with the front-right quarter cut away ----------
-  const G = 1.05, layers = [[0, -.035, 0x2F7A42], [-.035, -.26, 0x4A3526], [-.26, -.5, 0x3B2A1F], [-.5, -.74, 0x2E2118], [-.74, -.95, 0x22170F]];
-  for (const [top, bot, c] of layers) {
-    const h = top - bot, m = M(c, { roughness: .95 }), y = (top + bot) / 2;
+  // ---------- peatland ground with the front-right quarter cut away ----------
+  const rep = (t, n) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(n, n); return t; };
+  const surfTex = rep(tex(256, 256, g => {   // peat surface: dark wet peat, leaf litter, moss
+    g.fillStyle = '#3a2a1c'; g.fillRect(0, 0, 256, 256);
+    const c = ['#2a1d13', '#4a3524', '#5b4630', '#7a6440', '#33421f', '#1f160e', '#6b5233'];
+    for (let i = 0; i < 2600; i++) { g.fillStyle = c[i % c.length]; g.globalAlpha = .35 + Math.random() * .5; g.save(); g.translate(Math.random() * 256, Math.random() * 256); g.rotate(Math.random() * 6.3); g.fillRect(-3, -1, 2 + Math.random() * 7, 1 + Math.random() * 2.2); g.restore(); }
+    g.globalAlpha = 1; }), 3);
+  const fibTex = rep(tex(256, 256, g => {     // cut face: fibrous peat (tinted per layer)
+    g.fillStyle = '#d9d9d9'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 2200; i++) { g.fillStyle = ['#b5b5b5', '#f2f2f2', '#9a9a9a', '#c8c8c8'][i % 4]; g.globalAlpha = .5; g.save(); g.translate(Math.random() * 256, Math.random() * 256); g.rotate((Math.random() - .5) * .5); g.fillRect(0, 0, 3 + Math.random() * 14, .8 + Math.random() * 1.4); g.restore(); }
+    g.globalAlpha = 1; }), 2);
+  const G = 1.05, layers = [[0, -.04, 0x3a2a1c, surfTex], [-.04, -.26, 0x4A3526], [-.26, -.5, 0x3B2A1F], [-.5, -.74, 0x2E2118], [-.74, -.95, 0x22170F]];
+  for (const [top, bot, c, map] of layers) {
+    const h = top - bot, m = map ? M(0xffffff, { map, roughness: .97 }) : M(c, { map: fibTex, roughness: .95 }), y = (top + bot) / 2;
     add(new THREE.BoxGeometry(2 * G, h, G), m, [0, y, -G / 2], scene, false);
     add(new THREE.BoxGeometry(G, h, G), m, [-G / 2, y, G / 2], scene, false);
   }
-  const tuftM = M(0x2F8F57, { roughness: .9 });
-  for (let i = 0; i < 70; i++) {
-    const x = (Math.random() * 2 - 1) * G * .95, z = (Math.random() * 2 - 1) * G * .95;
-    if ((x > 0 && z > 0) || Math.hypot(x, z) < .12) continue;
-    const tu = add(new THREE.ConeGeometry(.012, .05 + Math.random() * .05, 4), tuftM, [x, .02, z], scene, false); tu.rotation.z = (Math.random() - .5) * .5;
+  // wild peat-swamp grass and sedge: clumps of tall bent blades, olive to dry straw, swaying in the wind
+  const blade = new THREE.PlaneGeometry(.011, 1, 1, 5); blade.translate(0, .5, 0);
+  { const bp = blade.attributes.position; for (let i = 0; i < bp.count; i++) { const y = bp.getY(i); bp.setX(i, bp.getX(i) * (1 - y * .9)); bp.setZ(i, y * y * .22); } blade.computeVertexNormals(); }
+  const grassT = { value: 0 };
+  const grassM = new THREE.MeshStandardMaterial({ roughness: .8, side: THREE.DoubleSide });
+  grassM.onBeforeCompile = sh => { sh.uniforms.uT = grassT;
+    sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vec4 gw = instanceMatrix * vec4(0., 0., 0., 1.);\n  transformed.x += sin(uT * 1.7 + gw.x * 7. + gw.z * 5.) * .07 * position.y * position.y;'); };
+  const ARMS = [10, 130, 250].map(d => d * Math.PI / 180);
+  const nearArm = (x, z) => ARMS.some(a => { const ux = Math.cos(a), uz = Math.sin(a), t = Math.max(0, Math.min(.47, x * ux + z * uz)); return Math.hypot(x - ux * t, z - uz * t) < .045; });
+  const grass = new THREE.InstancedMesh(blade, grassM, 6000), dm = new THREE.Object3D(), gc = new THREE.Color();
+  const pal = [0x6b7a2e, 0x8a8b3a, 0xa8995a, 0x4f6b2a, 0xbba86c, 0x5d7330, 0x7d6a3a, 0x93a04a];
+  let gn = 0;
+  for (let c = 0; c < 520 && gn < 6000; c++) {
+    const cx = (Math.random() * 2 - 1) * G * .97, cz = (Math.random() * 2 - 1) * G * .97, r0 = Math.hypot(cx, cz), tall = (r0 < .6 ? .05 + Math.random() * .08 : .08 + Math.pow(Math.random(), 1.6) * .22), base = Math.floor(Math.random() * pal.length);
+    if (r0 < .17 || (r0 < .6 && Math.random() < .55)) continue;
+    const nb = 5 + Math.floor(Math.random() * 9);
+    for (let k = 0; k < nb && gn < 6000; k++) {
+      const x = cx + (Math.random() - .5) * .06, z = cz + (Math.random() - .5) * .06;
+      if ((x > -.012 && z > -.012) || Math.abs(x) > G || Math.abs(z) > G || nearArm(x, z)) continue;
+      const h = tall * (.55 + Math.random() * .6);
+      dm.position.set(x, 0, z); dm.rotation.set((Math.random() - .5) * .5, Math.random() * 6.28, (Math.random() - .5) * .5); dm.scale.set(.7 + Math.random(), h, h); dm.updateMatrix();
+      grass.setMatrixAt(gn, dm.matrix); gc.setHex(pal[(base + (Math.random() < .3 ? 1 : 0)) % pal.length]).offsetHSL(0, (Math.random() - .5) * .08, (Math.random() - .5) * .08); grass.setColorAt(gn, gc); gn++;
+    }
   }
+  grass.count = gn; grass.receiveShadow = true; grass.castShadow = false; scene.add(grass);
+  // fallen twigs and a few charred stumps typical of drained peat
+  const woodM = M(0x2b211a, { roughness: .9 });
+  for (let i = 0; i < 16; i++) { const x = (Math.random() * 2 - 1) * G * .9, z = (Math.random() * 2 - 1) * G * .9; if ((x > -.02 && z > -.02) || Math.hypot(x, z) < .2 || nearArm(x, z)) continue;
+    const t = add(new THREE.CylinderGeometry(.004, .006, .08 + Math.random() * .14, 6), woodM, [x, .006, z], scene, false); t.rotation.set(Math.PI / 2, 0, Math.random() * 6.3); }
+  [[-.75, -.6], [-.55, .7], [.6, -.75]].forEach(([x, z]) => add(new THREE.CylinderGeometry(.028, .036, .07, 9), woodM, [x, .035, z]));
 
   // ---------- pole, bands, tripod legs, probes ----------
   // centre pole with a stake tip, as built
   rod([0, -.28, 0], [0, 1.43, 0], .024, mat.steel);
   [.05, .13, .21, .29].forEach((y, i) => add(new THREE.CylinderGeometry(.0255, .0255, .06, 24), i % 2 ? mat.ash : mat.ember, [0, y, 0]));
-  const spikeM = M(0x161616, { roughness: .6 });
+  const spikeM = M(0x161616, { roughness: .4, metalness: .6 });
   const spike = (x, y, z, r) => { const c = add(new THREE.ConeGeometry(r, .09, 4), spikeM, [x, y - .045, z]); c.rotation.x = Math.PI; c.rotation.y = Math.PI / 4; return c; };
   spike(0, -.28, 0, .03);
-  // tripod: welded connector hub on the pole, three horizontal square-tube arms, corner elbows (adaptor siku),
-  // vertical square-tube legs staked into the peat; the hollow legs carry probes T1-T3, the pole carries T4
-  const HUB = .38, L = .42, TB = .026, hubM = M(0x5a4636, { roughness: .6, metalness: .4 }), elbowM = M(0xc9c6c0, { roughness: .5 });
-  add(new THREE.BoxGeometry(.1, .17, .1), hubM, [0, HUB, 0]);
+  // tripod as built: three horizontal square-tube arms lying on the peat surface, welded to the pole with thin
+  // gusset plates and a thin triangular connector plate; corner elbows (adaptor siku); vertical legs fully buried,
+  // their hollow tips carry probes T1-T3, the pole tip carries T4
+  const L = .42, TB = .026, R = L + .03, AY = TB / 2 + .002;
+  const plateM = M(0xc4c9ce, { roughness: .4, metalness: .7 }), elbowM = M(0xc9c6c0, { roughness: .32, metalness: .65 });
+  const triS = new THREE.Shape(); ARMS.forEach((a, i) => triS[i ? 'lineTo' : 'moveTo'](Math.cos(a) * .12, Math.sin(a) * .12));
+  const triG = new THREE.ExtrudeGeometry(triS, { depth: .004, bevelEnabled: false }); triG.rotateX(Math.PI / 2);
+  add(triG, plateM, [0, AY + TB / 2 + .004, 0]);
   const probes = [];
-  [[10, .2], [130, .26], [250, .22]].forEach(([deg, depth]) => {
-    const a = deg * Math.PI / 180, cx = Math.cos(a), cz = Math.sin(a), y = HUB - .04, R = L + .03;
-    const gus = add(new THREE.BoxGeometry(.09, .12, .006), hubM, [cx * .085, HUB, cz * .085]); gus.rotation.y = -a;   // gusset plate
-    const arm = add(new THREE.BoxGeometry(L - .02, TB, TB), mat.galv, [cx * (L / 2 + .04), y, cz * (L / 2 + .04)]); arm.rotation.y = -a;
-    add(new THREE.BoxGeometry(.052, .052, .052), elbowM, [cx * R, y, cz * R]).rotation.y = -a;
-    const h = y - .026 + depth;
-    add(new THREE.BoxGeometry(TB, h, TB), mat.galv, [cx * R, (y - .026 - depth) / 2, cz * R]).rotation.y = -a;
+  [[10, .56], [130, .62], [250, .58]].forEach(([deg, depth]) => {
+    const a = deg * Math.PI / 180, cx = Math.cos(a), cz = Math.sin(a);
+    const gus = add(new THREE.BoxGeometry(.07, .045, .003), plateM, [cx * .058, AY + TB / 2 + .026, cz * .058]); gus.rotation.y = -a;   // thin gusset plate
+    const arm = add(new THREE.BoxGeometry(L - .02, TB, TB), mat.galv, [cx * (L / 2 + .04), AY, cz * (L / 2 + .04)]); arm.rotation.y = -a;
+    add(new THREE.BoxGeometry(.04, .04, .04), elbowM, [cx * R, AY, cz * R]).rotation.y = -a;
+    add(new THREE.BoxGeometry(TB, depth, TB), mat.galv, [cx * R, -depth / 2, cz * R]).rotation.y = -a;
     spike(cx * R, -depth, cz * R, .024);
     probes.push([cx * R, -depth - .06, cz * R]);
   });
@@ -1133,6 +1170,7 @@ async function build() {
   add(new THREE.LatheGeometry(prof, 32), mat.gold, [0, 0, 0], bell);
   add(new RoundedBoxGeometry(.034, .024, .022, 2, .004), M(0x1b2836, { roughness: .5 }), [.118, .207, .01], box);
   add(new THREE.CylinderGeometry(.008, .008, .014, 12), mat.rubber, [-.09, -.177, 0], box);
+  add(new THREE.CylinderGeometry(.011, .011, .005, 6), M(0x2a2a2a, { roughness: .45 }), [-.09, -.1695, 0], box);   // gland lock nut
   add(new THREE.CylinderGeometry(.009, .009, .014, 12), mat.rubber, [0, -.177, 0], box);
 
   // MQ-2 vented chamber under the box
@@ -1171,8 +1209,14 @@ async function build() {
   });
   add(new THREE.PlaneGeometry(.52, .36), new THREE.MeshPhysicalMaterial({ map: cells, roughness: .15, metalness: .3, clearcoat: 1, clearcoatRoughness: .05 }), [0, .0125, 0], sol, false).rotation.x = -Math.PI / 2;
   const cable = (pts, r = .0045) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 48, r, 8), mat.rubber);
-  cable([[-.05, 1.44, -.02], [-.13, 1.36, .05], [-.16, 1.05, .11], [-.13, .84, .112], [-.09, .815, .112]]);
-  cable([[0, .815, .112], [0, .74, .08], [.028, .6, .03], [.028, .3, .03], [.028, .0, .03], [.028, -.12, .03]]);
+  // solar cable: junction box under the panel, tied down the pole, along the box's left side, up through the gland under the box
+  add(new THREE.BoxGeometry(.06, .018, .04), M(0x1b1b1b, { roughness: .5 }), [0, -.021, -.08], sol);
+  cable([[0, 1.404, -.07], [-.012, 1.392, -.042], [-.02, 1.36, -.022], [-.02, 1.3, -.02], [-.02, 1.24, -.02], [-.05, 1.215, 0], [-.11, 1.212, .035], [-.156, 1.2, .056],
+         [-.156, 1.12, .06], [-.156, .96, .06], [-.155, .88, .064], [-.15, .835, .075], [-.125, .815, .1], [-.098, .812, .112], [-.09, .818, .112]], .004);
+  [1.33, 1.27].forEach(y => add(new THREE.TorusGeometry(.031, .0022, 6, 24), mat.rubber, [0, y, 0]).rotation.x = Math.PI / 2);   // cable ties
+  wire([[-.09, -.165, -.035], [-.1, -.1, -.04], [-.11, -.02, -.04], [-.112, .015, -.035]], 0x111111, .003);   // gland to solar controller PV input
+  // probe cable: from the gland under the box, tied flat along the pole down to the buried legs
+  cable([[0, .815, .112], [0, .78, .09], [.02, .7, .035], [.026, .55, .026], [.026, .25, .026], [.026, .05, .026], [.026, -.05, .026]], .0035);
 
   // ---------- fire and smoke on the land ----------
   const SPOT = [[.48, -.3], [-.3, .48], [-.5, -.15], [-.15, -.5]];
@@ -1211,7 +1255,7 @@ async function build() {
   const VIEWS = {
     all: [[2.3, 1.35, 3.0], [0, .38, 0]], solar: [[.55, 2.0, .95], [0, 1.45, 0]], top: [[.22, 1.36, .78], [0, 1.2, .13]],
     door: [[.08, 1.08, .75], [0, 1.03, .11]], inside: [[-.05, 1.04, .72], [0, .99, .04]], sw: [[.62, 1.02, .22], [.13, 1.0, .11]],
-    smoke: [[.42, .6, .5], [.07, .8, .12]], probe: [[1.45, .12, 1.25], [.22, -.24, .06]],
+    smoke: [[.42, .6, .5], [.07, .8, .12]], probe: [[1.5, .05, 1.35], [.2, -.36, .05]],
   };
   const cap = document.getElementById('m3cap'), vbox = document.getElementById('m3views');
   let cur = 'all', tw = null, doorTarget = 0, capUntil = 0, danger = false;
@@ -1308,6 +1352,7 @@ async function build() {
       const key = (off ? 'off' : '') + s.l1 + '|' + s.l2;
       if (key !== lastLcd) { lastLcd = key; lcdLines = [s.l1 || '', s.l2 || '']; drawDoor(); }
     }
+    grassT.value = now / 1000;
     controls.update(); renderer.render(scene, cam);
   }
   let running = false;
