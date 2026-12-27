@@ -311,7 +311,7 @@ id: {
   figT:'Suhu tertinggi', figS:'Asap di atas dasar', figV:'Aki', tab2d:'Penampang', tab3d:'Model 3D', peat:'gambut',
   m3load:'Memuat model 3D…', m3fail:'Model 3D tidak bisa dimuat di perangkat ini.',
   m3note:'Model ilustrasi. Kotak listrik digambar sesuai ukuran aslinya (25 × 32 × 12 cm); tiang, kaki dan panel surya mendekati.',
-  sensH:'Sensor', sensL:'Setiap probe belajar suhu normalnya sendiri. Alarm berbunyi bila satu probe mencapai 50 °C atau naik 8 °C di atas nilai dasarnya selama 3 detik, atau bila asap naik 160 di atas dasar selama 2 detik.',
+  sensH:'Sensor', sensL:'Setiap probe belajar suhu normalnya sendiri. Nilai dasar hanya belajar perubahan kecil yang tenang, dan berhenti belajar begitu probe mulai menghangat. Alarm berbunyi bila satu probe mencapai 50 °C, naik 8 °C di atas nilai dasarnya, atau naik 2,5 °C dalam 10 detik (bertahan 3 detik), atau bila asap naik 160 di atas dasar selama 2 detik.',
   sensHint:'👆 Geser bilah suhu (maks 60 °C) atau asap (maks 500) ke kanan untuk memicu alarm.',
   keyBase:'nilai dasar', key50:'batas 50 °C',
   smoke:'Asap', smkNote:'Sensor MQ-2 di ruang kecil di bawah kotak, terbuka ke udara luar. Garis merah = dasar + 160.',
@@ -364,7 +364,7 @@ en: {
   figT:'Hottest probe', figS:'Smoke above baseline', figV:'Battery', tab2d:'Cross-section', tab3d:'3D model', peat:'peat',
   m3load:'Loading the 3D model…', m3fail:'The 3D model cannot load on this device.',
   m3note:'Illustrative model. The electrical box is drawn at its real size (25 × 32 × 12 cm); pole, legs and solar panel are approximate.',
-  sensH:'Sensors', sensL:'Each probe learns its own normal temperature. The alarm sounds when a probe reaches 50 °C or rises 8 °C above its baseline for 3 seconds, or when smoke rises 160 above baseline for 2 seconds.',
+  sensH:'Sensors', sensL:'Each probe learns its own normal temperature. The baseline only learns small, steady changes and stops learning as soon as a probe starts warming. The alarm sounds when a probe reaches 50 °C, rises 8 °C above its baseline, or rises 2.5 °C within 10 seconds (held for 3 seconds), or when smoke rises 160 above baseline for 2 seconds.',
   sensHint:'👆 Drag a temperature bar (max 60 °C) or the smoke bar (max 500) to the right to trigger the alarm.',
   keyBase:'baseline', key50:'50 °C limit',
   smoke:'Smoke', smkNote:'MQ-2 sensor in a small chamber under the box, open to outside air. Red line = baseline + 160.',
@@ -522,16 +522,22 @@ function step(dt) {
   } else if (S.V <= 10.5) {
     sim.off = true; S.state = 'OFF'; S.since = now; S.lampG = S.lampR = S.bell = 0; sim.resetWin = false; pushEv('LOAD_CUT', 'MPPT: V<10.5'); return;
   }
-  // temperature: baseline learns only while quiet
-  let hot = false, tMax = -99, rising = false;
+  // temperature, same rules as the Mega (rev S7): 10 s rate-of-rise history sampled every 2 s
+  if (!sim.hist) sim.hist = [[], [], [], []], sim.histAt = 0;
+  if (now - sim.histAt >= 2000) { sim.histAt = now; for (let i = 0; i < 4; i++) { sim.hist[i].unshift(S.T[i]); sim.hist[i].length = Math.min(sim.hist[i].length, 6); } }
+  let hot = false, tMax = -99, rising = false, elevHold = false;
   for (let i = 0; i < 4; i++) {
-    const r = S.T[i] - S.Tb[i];
-    if (S.state === 'MONITOR' && !sim.rearm && !sim.ground && Math.abs(r) < 3) S.Tb[i] += (S.T[i] - S.Tb[i]) * .02 * k;
-    if (S.T[i] >= 50 || r >= 8) hot = true;
-    if (r >= 8) rising = true;
+    const r = S.T[i] - S.Tb[i], h = sim.hist[i], rise = h.length >= 6 ? S.T[i] - h[5] : 0;
+    if (r >= 5) elevHold = true;
+    if (!sim.ground && !sim.rearm) {                       // learn only small, steady changes (~8 min); follow cooling 4x faster
+      if (r < 0) S.Tb[i] += r * .008 * k;
+      else if (r < 3 && rise <= .3) S.Tb[i] += r * .002 * k;
+    }
+    if (S.T[i] >= 50 || r >= 8 || rise >= 2.5) hot = true;
+    if (rise >= 2.5) rising = true;
     tMax = Math.max(tMax, S.T[i]);
   }
-  const cool = tMax < 47 && !rising;
+  const cool = tMax < 47 && !rising && !elevHold;
   if (!sim.ground) { if (!hot) sim.hotSince = 0; else if (!sim.hotSince) sim.hotSince = now; else if (now - sim.hotSince >= DEMO.dwellT) { sim.ground = true; sim.coolSince = 0; } }
   else { if (!cool) sim.coolSince = 0; else if (!sim.coolSince) sim.coolSince = now; else if (now - sim.coolSince >= DEMO.dwellT) { sim.ground = false; sim.hotSince = 0; } }
   // smoke
