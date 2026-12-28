@@ -990,6 +990,23 @@ async function build() {
     gold: M(0xE8B23A, { roughness: .32, metalness: .8 }),
     probe: M(0xcfd4d8, { roughness: .25, metalness: .9, emissive: 0xF26A1B, emissiveIntensity: 0 }),
   };
+  // ---- colorway drafts (?cw=A..E) ----
+  const CWS = {
+    A: { name: 'Rams', body: 0xE9E6DF, bodyR: .55, bodyM: .05, hood: 0x3A3D40, hoodM: .2, accent: 0xF26A1B, ash: 0xE9E6DF, inner: 0xD9D6CF,
+         door: ['#F4F2ED', '#E6E2DA'], ink: '#2B2E31', sub: '#6E7276', chev: ['#F26A1B', '#2B2E31'], logoInk: '#2B2E31', back: '#E9E6DF' },
+    B: { name: 'Ranger', body: 0x3E4A33, bodyR: .45, bodyM: .2, hood: 0xC9B88C, hoodM: .1, accent: 0xFF6A13, ash: 0xC9B88C, inner: 0x56624A,
+         door: ['#E7DEC6', '#D4C7A3'], ink: '#2F3A26', sub: '#5E6650', chev: ['#FF6A13', '#2F3A26'], logoInk: '#2F3A26', back: '#3E4A33' },
+    C: { name: 'Signal', body: 0xF2B705, bodyR: .35, bodyM: .15, hood: 0x1C1C1C, hoodM: .3, accent: 0x1C1C1C, ash: 0xF2B705, inner: 0x3a3a3a,
+         door: ['#FFD02E', '#F2B705'], ink: '#151515', sub: '#3A3320', chev: ['#151515', '#F2B705'], logoInk: '#151515', back: '#F2B705' },
+    D: { name: 'Ember', body: 0x2A1D15, bodyR: .3, bodyM: .55, hood: 0xF26A1B, hoodM: .35, accent: 0xF26A1B, ash: 0xF5EFE8, inner: 0x4A3A2E,
+         door: ['#FBF7F2', '#EDE3D7'], ink: '#2A1D15', sub: '#6B5A4E', chev: ['#F26A1B', '#2A1D15'], logoInk: '#2A1D15', back: '#2A1D15' },
+    E: { name: 'Graphite', body: 0x2E3236, bodyR: .38, bodyM: .5, hood: 0xFF5A1F, hoodM: .2, accent: 0xFF5A1F, ash: 0xD8DCDF, inner: 0x3E4348,
+         door: ['#3A3F44', '#2B2F33'], ink: '#F3F4F5', sub: '#AEB4BA', chev: ['#FF5A1F', '#1E2124'], logoInk: '#F3F4F5', back: '#2E3236' },
+  };
+  const CW = CWS[(new URLSearchParams(location.search).get('cw') || 'B').toUpperCase()] || CWS.B;
+  mat.peatBody.color.setHex(CW.body); mat.peatBody.roughness = CW.bodyR; mat.peatBody.metalness = CW.bodyM;
+  mat.ember.color.setHex(CW.hood); mat.ember.metalness = CW.hoodM; mat.ash.color.setHex(CW.ash);
+  const accentM = M(CW.accent, { roughness: .35, metalness: .2 });
   const add = (geo, m, p = [0, 0, 0], parent = scene, cast = true) => { const o = new THREE.Mesh(geo, m); o.position.set(...p); o.castShadow = cast; o.receiveShadow = true; parent.add(o); return o; };
   const B = (w, h, d, m, p, parent) => add(new THREE.BoxGeometry(w, h, d), m, p, parent);
   const rod = (a, b, r, m, parent = scene) => {
@@ -1058,7 +1075,7 @@ async function build() {
     poleCut.push(add(new THREE.CylinderGeometry(r, r, h, 12, 1, true, 0, Math.PI / 2), mm, [0, (y0 + y1) / 2, 0])); };
   const POLE_TOP = .826;
   pipe(-.28, POLE_TOP, .024, mat.steel);
-  [.05, .13, .21, .29].forEach((y, i) => pipe(y - .03, y + .03, .0255, i % 2 ? mat.ash : mat.ember));
+  [.05, .13, .21, .29].forEach((y, i) => pipe(y - .03, y + .03, .0255, i % 2 ? mat.ash : accentM));
   add(new THREE.BoxGeometry(.085, .006, .085), mat.galv, [0, POLE_TOP + .001, 0]);                        // flange plate
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => add(new THREE.CylinderGeometry(.0045, .0045, .005, 6), mat.chrome, [a * .032, POLE_TOP - .004, b * .032]));
   const spikeM = M(0x161616, { roughness: .4, metalness: .6 });
@@ -1133,6 +1150,24 @@ async function build() {
   add(new RoundedBoxGeometry(.295, .026, .155, 3, .008), mat.ember, [0, .182, .006], box);   // rain hood
   add(new RoundedBoxGeometry(.276, .022, .124, 2, .006), mat.ember, [0, -.16, -.004], box);  // belt
 
+
+  // back panel: logo, wordmark and a QR code to SIGAP Live
+  { const QR = '111111100101011000111101001111111100000100100111110101000001000001101110101001110100011101001011101101110101001001101010001101011101101110101000010101011001001011101100000101100100111001010001000001111111101010101010101010101111111000000001001000010111100000000000101111100110110011000010101111100011011011001101000111001001101101111100101101100110101010011010110000100011000101100110100001011110010100100001000101100011010111011001011011100101001111101001100111011001111111001110001110111111010010100001111001110100100111101100101000100000011111011011110111001000101000011100001111001011101101100011110001010100001100010110100111001010000010010011110111111100000100100010011001000011110011000110010001001011011111101001000001101011100110010100101010100001110101011010110101010010110001001100100100110101111101000010111110011000000001110001011111001100010111111111100111011110000011101010100100000101111011100110111100011110101110101000000011001000111111000101110101111111011111101110010111101110101111001110001110101100000100000100010110100011111001011100111111101001011001010011110100010', QN = 33;
+    const bw = 500, bh = 620, bc = document.createElement('canvas'); bc.width = bw; bc.height = bh; const bgc = bc.getContext('2d'), bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace; bt.anisotropy = 8;
+    const drawBack = lg => { bgc.fillStyle = CW.back; bgc.fillRect(0, 0, bw, bh);
+      const ink = CW.ink === '#F3F4F5' || CW.back === '#3E4A33' || CW.back === '#2A1D15' ? '#F3F1EC' : CW.ink;
+      if (lg) bgc.drawImage(lg, bw / 2 - 90, 40, 180, 180);
+      bgc.fillStyle = ink; bgc.textAlign = 'center'; bgc.font = '800 92px "Plus Jakarta Sans",system-ui,sans-serif'; bgc.fillText('SIGAP', bw / 2, 300);
+      bgc.globalAlpha = .75; bgc.font = '600 22px "Plus Jakarta Sans",system-ui,sans-serif'; bgc.fillText('Sistem Isyarat Gambut · Asap & Panas', bw / 2, 338); bgc.globalAlpha = 1;
+      const qs = 150, qx = bw / 2 - qs / 2, qy = 380, cell = qs / QN;
+      bgc.fillStyle = '#ffffff'; bgc.beginPath(); bgc.roundRect(qx - 14, qy - 14, qs + 28, qs + 28, 12); bgc.fill();
+      bgc.fillStyle = '#111111'; for (let i = 0; i < QN * QN; i++) if (QR[i] === '1') bgc.fillRect(qx + (i % QN) * cell, qy + Math.floor(i / QN) * cell, cell + .4, cell + .4);
+      bgc.fillStyle = ink; bgc.font = '700 18px "Plus Jakarta Sans",system-ui,sans-serif'; bgc.fillText('PINDAI UNTUK STATUS LANGSUNG', bw / 2, 586);
+      bt.needsUpdate = true; };
+    const bl = new Image(); const backSvg = document.getElementById('logoA').innerHTML.trim().split('#2A1D15').join(CW.ink === '#F3F4F5' || CW.back === '#3E4A33' || CW.back === '#2A1D15' ? '#F3F1EC' : CW.logoInk);
+    bl.onload = () => drawBack(bl); bl.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(backSvg); drawBack(null);
+    const bp = add(new THREE.PlaneGeometry(.24, .2976), M(0xffffff, { map: bt, roughness: .5 }), [0, .005, -.0656], box, false); bp.rotation.y = Math.PI; }
+
   // door (hinge on the right edge)
   const door = new THREE.Group(); door.position.set(.131, 0, .061); box.add(door);
   B(.262, .332, .008, mat.peatBody, [-.131, 0, .004], door);
@@ -1140,26 +1175,27 @@ async function build() {
   const dg = dcv.getContext('2d'), doorTex = new THREE.CanvasTexture(dcv); doorTex.colorSpace = THREE.SRGBColorSpace; doorTex.anisotropy = 8;
   let logo = null, lcdLines = ['', ''], lcdOn = true;
   function drawDoor() {
-    const gr = dg.createLinearGradient(0, 0, 0, DH); gr.addColorStop(0, '#FBF7F2'); gr.addColorStop(1, '#EDE3D7');
+    const gr = dg.createLinearGradient(0, 0, 0, DH); gr.addColorStop(0, CW.door[0]); gr.addColorStop(1, CW.door[1]);
     dg.fillStyle = gr; dg.fillRect(0, 0, DW, DH);
-    dg.strokeStyle = '#2A1D15'; dg.lineWidth = 6; dg.strokeRect(3, 3, DW - 6, DH - 6);
+    dg.strokeStyle = CW.ink; dg.lineWidth = 6; dg.strokeRect(3, 3, DW - 6, DH - 6);
     dg.fillStyle = '#9AA3A8'; [[DW - 14, 90], [DW - 14, 500]].forEach(([x, y]) => dg.fillRect(x - 6, y, 12, 60));
-    dg.fillStyle = '#2A1D15'; dg.beginPath(); dg.roundRect(26, 300, 16, 70, 8); dg.fill();
+    dg.fillStyle = CW.ink; dg.beginPath(); dg.roundRect(26, 300, 16, 70, 8); dg.fill();
     dg.fillStyle = '#0E1318'; dg.beginPath(); dg.roundRect(86, 56, 340, 190, 22); dg.fill();
     dg.fillStyle = lcdOn ? '#1F5D3A' : '#0D1A12'; dg.beginPath(); dg.roundRect(110, 104, 292, 96, 8); dg.fill();
     if (lcdOn) { dg.fillStyle = '#C8F7B0'; dg.font = '700 30px ui-monospace,Menlo,Consolas,monospace'; dg.textBaseline = 'middle'; dg.fillText(lcdLines[0].slice(0, 16), 124, 132); dg.fillText(lcdLines[1].slice(0, 16), 124, 174); }
     if (logo) dg.drawImage(logo, 196, 262, 120, 120);
-    dg.fillStyle = '#2A1D15'; dg.textAlign = 'center'; dg.textBaseline = 'alphabetic';
+    dg.fillStyle = CW.ink; dg.textAlign = 'center'; dg.textBaseline = 'alphabetic';
     dg.font = '800 76px "Plus Jakarta Sans",system-ui,sans-serif'; dg.fillText('SIGAP', DW / 2, 466);
-    dg.fillStyle = '#6B5A4E'; dg.font = '600 21px "Plus Jakarta Sans",system-ui,sans-serif'; dg.fillText('Sistem Isyarat Gambut · Asap & Panas', DW / 2, 502);
+    dg.fillStyle = CW.sub; dg.font = '600 21px "Plus Jakarta Sans",system-ui,sans-serif'; dg.fillText('Sistem Isyarat Gambut · Asap & Panas', DW / 2, 502);
     dg.save(); dg.beginPath(); dg.rect(6, 540, DW - 12, 52); dg.clip();
-    for (let k = 0, x = -60; x < DW + 60; x += 44, k++) { dg.fillStyle = k % 2 ? '#F26A1B' : '#2A1D15'; dg.beginPath(); dg.moveTo(x, 540); dg.lineTo(x + 44, 540); dg.lineTo(x + 8, 592); dg.lineTo(x - 36, 592); dg.fill(); }
+    for (let k = 0, x = -60; x < DW + 60; x += 44, k++) { dg.fillStyle = k % 2 ? CW.chev[0] : CW.chev[1]; dg.beginPath(); dg.moveTo(x, 540); dg.lineTo(x + 44, 540); dg.lineTo(x + 8, 592); dg.lineTo(x - 36, 592); dg.fill(); }
     dg.restore();
-    dg.fillStyle = '#6B5A4E'; dg.font = '700 18px "Plus Jakarta Sans",system-ui,sans-serif'; dg.fillText('MS4000 · KELOMPOK 22 · ITB', DW / 2, 620);
+    dg.fillStyle = CW.sub; dg.font = '700 18px "Plus Jakarta Sans",system-ui,sans-serif'; dg.fillText('MS4000 · KELOMPOK 22 · ITB', DW / 2, 620);
     dg.textAlign = 'left'; doorTex.needsUpdate = true;
   }
   const img = new Image(); img.onload = () => { logo = img; drawDoor(); };
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(document.getElementById('logoA').innerHTML.trim());
+  const logoSvg = document.getElementById('logoA').innerHTML.trim().split('#2A1D15').join(CW.logoInk);
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(logoSvg);
   drawDoor(); document.fonts && document.fonts.ready.then(drawDoor);
   add(new THREE.PlaneGeometry(.25, .3125), M(0xffffff, { map: doorTex, roughness: .45 }), [-.131, .01, .0085], door, false);
   add(new THREE.PlaneGeometry(.166, .093), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: .12, roughness: .04, clearcoat: 1 }), [-.131, .0925, .0095], door, false);
@@ -1415,6 +1451,7 @@ async function build() {
   window.sigap3dLang = l => { lang3 = l; buttons(); if (cur !== 'all') setCap((TXT[lang3] || TXT.id).caps[cur]); };
   vbox.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) go(b.dataset.v); });
   controls.addEventListener('start', () => { tw = null; controls.autoRotate = false; });
+  window.__setView = (p, t) => { tw = null; controls.autoRotate = false; cam.position.set(...p); controls.target.set(...t); controls.update(); };
   cam.position.set(...VIEWS.all[0]); controls.target.set(...VIEWS.all[1]); buttons(); setCap('');
 
   // click a lever to flip it (simulation); hover cursor
