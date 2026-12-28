@@ -161,6 +161,8 @@ h2{letter-spacing:-.015em}.lead{line-height:1.6}
 .abar{background:#D7261E;color:#fff;font-weight:800;animation:aflash .8s steps(2) infinite}
 .abar .wrap{display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap;padding:9px max(4vw,14px);font-size:15px}
 .abar .big{font-size:19px;letter-spacing:.08em}.abar #abS{font-weight:600}
+.abar{position:relative}.abprog{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(255,181,71,.18)}.abprog i{display:block;height:100%;width:100%;background:#FFB547;transform-origin:left;box-shadow:0 0 8px #F26A1B}
+@keyframes abcount{from{transform:scaleX(var(--f0,1))}to{transform:scaleX(0)}}
 .abar.sil{background:#E0A800;color:#2A1D15;animation:none}.abar.code{background:#2A1D15;color:#FFB547;box-shadow:inset 0 -3px 0 #F26A1B}
 @keyframes aflash{0%{background:#E0261C}50%{background:#6E110C}}
 .abar button{margin-left:auto;border:2px solid currentColor;background:rgba(255,255,255,.15);color:inherit;border-radius:99px;font-weight:800;font-size:13px;padding:4px 14px;cursor:pointer;min-height:34px}
@@ -184,7 +186,7 @@ body.alarm .state{animation:sflash .8s steps(2) infinite}@keyframes sflash{50%{o
 <span id="clock" class="clock num">--:--:--</span>
 </div>
 <div class="mode sim" id="mode" role="status"><div class="wrap"><b id="modeT"></b><span id="modeS"></span><button class="mbtn" id="calm" data-i="calm"></button></div></div>
-<div class="abar" id="abar" hidden role="alert"><div class="wrap"><span class="big" id="abT"></span><span id="abS"></span><button id="abSnd" hidden></button></div></div>
+<div class="abar" id="abar" hidden role="alert"><div class="wrap"><span class="big" id="abT"></span><span id="abS"></span><button id="abSnd" hidden></button></div><div class="abprog" id="abProg" hidden><i></i></div></div>
 </header>
 <div class="tbar" id="tbar" hidden role="alert"><div class="wrap">⚠ <span data-i="tamperBar" style="font-weight:800"></span> <span id="twhy"></span></div></div>
 
@@ -327,7 +329,7 @@ id: {
   pwHint:'👆 Geser aki ke kiri untuk melihat peringatan aki rendah dan pemutusan beban.',
   pwBat:'Aki', pwSolar:'Surya', pwCut:'Pemutus beban',
   vOk:'Cukup', vLow:'Rendah', vCut:'Habis, beban diputus',
-  charging:'Mengisi aki', notCharging:'Tidak mengisi (perkiraan dari tegangan aki)',
+  charging:'Mengisi aki (tegangan > 13 V)', chargingLikely:'Kemungkinan mengisi (tegangan aki naik)', notCharging:'Tidak terdeteksi mengisi (perkiraan dari tegangan aki)',
   cutOn:'Tersambung. Putus di 10,5 V, sambung lagi di 12,6 V', cutOff:'BEBAN DIPUTUS. Node mati sampai aki ≥ 12,6 V',
   logH:'Catatan peristiwa', logL:'Setiap kejadian dikirim node sebagai satu baris pesan, sama seperti rancangan LoRa di lapangan.', noEv:'Belum ada peristiwa', tamper:'GANGGUAN',
   abH:'Api gambut menyala di bawah tanah', abL:'Kebakaran gambut sering membara di bawah permukaan berhari-hari sebelum terlihat. SIGAP (Sistem Isyarat Gambut: Asap & Panas) adalah tiang sensor bertenaga surya yang menjaga satu titik lahan gambut dan memberi tanda pada menit pertama.',
@@ -385,7 +387,7 @@ en: {
   pwHint:'👆 Drag the battery to the left to see the low-battery warning and the load cut-off.',
   pwBat:'Battery', pwSolar:'Solar', pwCut:'Load cut-off',
   vOk:'OK', vLow:'Low', vCut:'Empty, load cut',
-  charging:'Charging the battery', notCharging:'Not charging (estimated from battery voltage)',
+  charging:'Charging the battery (voltage > 13 V)', chargingLikely:'Probably charging (battery voltage rising)', notCharging:'No charging detected (estimated from battery voltage)',
   cutOn:'Connected. Cuts at 10.5 V, reconnects at 12.6 V', cutOff:'LOAD CUT. Node off until the battery is ≥ 12.6 V',
   logH:'Event log', logL:'The node sends every event as one line of text, the same as the LoRa design for the field.', noEv:'No events yet', tamper:'TAMPER',
   abH:'Peat fires burn underground', abL:'Peat fires often smoulder below the surface for days before anyone sees them. SIGAP (Sistem Isyarat Gambut: Asap & Panas, "peat signal system: smoke & heat") is a solar-powered sensor post that watches one spot of peatland and raises the alarm in the first minutes.',
@@ -583,7 +585,7 @@ function step(dt) {
   }
   S.src = sim.src === 3 ? 'BOTH' : sim.src === 1 ? 'SMOKE' : sim.src === 2 ? 'HEAT' : '';
   S.rearm = sim.rearm ? Math.max(0, Math.ceil((DEMO.rearm - (now - sim.rearmStart)) / 1000)) : 0;
-  S.win = sim.resetWin ? Math.max(0, Math.ceil((DEMO.win - (now - sim.winStart)) / 1000)) : 0;
+  S.win = sim.resetWin ? Math.max(0, Math.ceil((DEMO.win - (now - sim.winStart)) / 1000)) : 0; S.winStart = sim.resetWin ? sim.winStart : 0;
   S.restore = sim.restoreWin && !allCodeOff() ? 1 : 0;
   S.lampG = S.state === 'MONITOR' ? 1 : 0;
   S.lampR = S.state === 'ALARM' ? (now % 1000 < 500 ? 1 : 0) : S.state === 'SILENCED' ? 1 : 0;
@@ -768,7 +770,7 @@ function render() {
   $('vneedle').style.left = vp + '%'; $('vthumb').style.left = (live ? vp : clamp((sim.Vset - VMIN) / (VMAX - VMIN) * 100, 0, 100)) + '%';
   $('gauge').setAttribute('aria-valuenow', S.V.toFixed(2));
   $('vtxt').textContent = fmt(S.V, 2) + ' V · ' + (off ? t('vCut') : S.V < 11.8 ? t('vLow') : t('vOk'));
-  $('solar').textContent = S.V > 13.0 ? t('charging') : t('notCharging');
+  $('solar').textContent = S.V > 13.0 ? t('charging') : live && vRising() ? t('chargingLikely') : t('notCharging');
   $('cut').textContent = off ? t('cutOff') : t('cutOn');
   $('cut').style.color = off ? 'var(--bad)' : ''; $('cut').style.fontWeight = off ? 800 : '';
   // log
@@ -821,6 +823,13 @@ function render() {
   ab.classList.toggle('code', codeWait);
   $('abT').textContent = alarm ? '⚠ ' + t('st').ALARM : codeWait ? '🔑 ' + t('codeT') : '🔕 ' + t('st').SILENCED;
   $('abS').textContent = codeWait ? (S.win ? t('codeS')(S.win) : t('codeSlive')) : $('why').textContent;
+  { const pg = $('abProg'), bar = pg.firstElementChild, ws = codeWait && S.win && S.winStart ? S.winStart : 0;   // 20 s countdown line
+    pg.hidden = !ws;
+    if (ws && pg.dataset.ws !== String(ws)) {
+      const rem = Math.max(0, 20000 - (Date.now() - ws));
+      pg.dataset.ws = ws; bar.style.animation = 'none'; void bar.offsetWidth;
+      bar.style.setProperty('--f0', (rem / 20000).toFixed(3)); bar.style.animation = `abcount ${rem}ms linear forwards`;
+    } else if (!ws) pg.dataset.ws = ''; }
   siren(alarm);
   const needTap = alarm && !muted && (!actx || actx.state !== 'running');
   $('abSnd').hidden = !needTap; $('abSnd').textContent = t('tapSound');
@@ -851,7 +860,11 @@ function goSim(why) {
   modeWhy = why; setMode();
 }
 // live link: Firebase streaming (instant) with a slow poll as backup; short gaps keep the last live values
-let lastRx = 0, lastT = 0, D = null, prevD = null, gapFromRx = 0;
+let lastRx = 0, lastT = 0, D = null, prevD = null, gapFromRx = 0, liveWin = 0, vHist = [];
+function vRising() {                                                    // mean of the last 30 s vs 90-150 s ago
+  const now = Date.now(), m = (a, b) => { const v = vHist.filter(([tt]) => now - tt >= a && now - tt < b).map(x => x[1]); return v.length >= 3 ? v.reduce((x, y) => x + y, 0) / v.length : null; };
+  const n = m(0, 30000), o = m(90000, 150000); return n != null && o != null && n - o >= 0.04;
+}
 const BASE = DB_URL.replace(/\/$/, '');
 function applyLive(j) {
   if (!j || typeof j !== 'object' || !isFinite(Number(j.t))) return;
@@ -864,11 +877,16 @@ function applyLive(j) {
   }
   if (Date.now() - lastRx > 30000) return;
   if (mode !== 'live') { if (!liveSeen) events.length = 0; mode = 'live'; modeWhy = ''; setMode(); }
+  const sw0 = S.sw[0];
   if (typeof j.state === 'string' && j.state !== S.state) S.since = Date.now();
   for (const k of ['state', 'src']) if (typeof j[k] === 'string') S[k] = j[k];
   for (const k of ['T', 'Tb', 'fault', 'sw']) if (Array.isArray(j[k])) S[k] = j[k].map((v, i) => v == null || v === 'NA' ? (S[k][i] ?? 0) : Number(v));
   for (const k of ['smk', 'smkBase', 'lampG', 'lampR', 'bell', 'V', 'rearm', 't']) if (j[k] != null && isFinite(Number(j[k]))) S[k] = Number(j[k]);
-  S.win = 0;
+  // reset-code window: the Mega opens it for 20 s when S1 goes back OFF while SILENCED
+  if (S.state === 'SILENCED' && !S.sw[0]) { if (sw0 && !liveWin) liveWin = Date.now(); } else liveWin = 0;
+  const wl = liveWin ? 20000 - (Date.now() - liveWin) : 0;
+  S.win = wl > 0 ? Math.ceil(wl / 1000) : 0; S.winStart = wl > 0 ? liveWin : 0;
+  if (isFinite(S.V) && S.V > 5) { vHist.push([Date.now(), S.V]); while (vHist.length && Date.now() - vHist[0][0] > 160000) vHist.shift(); }
   if (j.ev && j.ev.seq !== liveSeq) {
     liveSeq = j.ev.seq;
     const ty = String(j.ev.type || '');
