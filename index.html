@@ -1207,19 +1207,48 @@ async function build() {
     add(new THREE.SphereGeometry(.0013, 8, 6), M(0x400000, { emissive: 0xff2a1a, emissiveIntensity: 2.5 }), [.084, -.1, .022], box); }
   add(new THREE.TorusGeometry(.014, .0035, 8, 24), mat.rubber, [0, -.161, 0], box).rotation.x = Math.PI / 2;   // floor hole grommet, aligned with the pipe
   const wire = (pts, c, r = .0022) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 24, r, 6), M(c, { roughness: .6 }), [0, 0, 0], box);
-  wire([[-.03, -.052, .04], [-.06, -.03, .03], [-.096, .02, .0]], 0xD7261E); wire([[-.11, -.052, .04], [-.112, -.03, .02], [-.098, .03, .0]], 0x222222);
-  wire([[-.097, .03, -.01], [-.05, -.05, -.03], [-.03, -.083, -.035]], 0xD7261E); wire([[-.097, .028, -.02], [-.04, -.06, -.035], [-.025, -.09, -.035]], 0x222222);
-  // jumper wire nests between the shield, perfboard, relay, ESP32, switches and lever connectors
-  const WC = [0xF26A1B, 0x2F8F57, 0x3d8bff, 0xF2B705, 0xdddddd, 0x9b59b6, 0xD7261E, 0x222222, 0xF28C38, 0x6fd3ff];
-  const ends = [[-.03, .085], [.0, .085], [.03, .085], [-.05, .055], [.04, .055], [.085, .1], [.085, .07], [.085, .045], [-.06, .0], [-.02, .02], [.03, -.01], [.06, .02],
-                [.115, .066], [.115, .022], [.115, -.022], [.115, -.066], [-.03, -.105], [.0, -.105], [.03, -.105], [-.1, .05], [.105, -.04]];
-  let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-  for (let i = 0; i < 34; i++) {
-    const a = ends[Math.floor(rnd() * ends.length)], b = ends[Math.floor(rnd() * ends.length)]; if (a === b) continue;
-    const za = a[0] > .1 ? -.01 : ZP + .02, zb = b[0] > .1 ? -.01 : ZP + .02, bow = .012 + rnd() * .035;
-    wire([[a[0], a[1], za], [(a[0] * 2 + b[0]) / 3 + (rnd() - .5) * .04, (a[1] * 2 + b[1]) / 3 + (rnd() - .5) * .04, bow], [(a[0] + b[0] * 2) / 3 + (rnd() - .5) * .04, (a[1] + b[1] * 2) / 3 - .02, bow * .8], [b[0], b[1], zb]], WC[i % WC.length], .0011);
-  }
-  wire([[.105, .0, .03], [.09, .03, .02], [.075, .055, -.02]], 0x2050a0, .0018);   // power bank USB lead to the ESP32
+  // ideal harness: every wire kept, routed square along lanes on the plate, bundled and tied
+  const V3 = THREE.Vector3;
+  const route = (pts, c, r = .0011) => {           // orthogonal polyline with small filleted corners
+    const P3 = pts.map(q => new V3(...q)), out = [P3[0]];
+    for (let i = 1; i < P3.length - 1; i++) { const a = P3[i - 1], v = P3[i], n = P3[i + 1];
+      const da = v.clone().sub(a), dn = n.clone().sub(v), ra = Math.min(.004, da.length() / 2), rn = Math.min(.004, dn.length() / 2);
+      out.push(v.clone().sub(da.normalize().multiplyScalar(ra)), v.clone().add(dn.normalize().multiplyScalar(rn))); }
+    out.push(P3[P3.length - 1]);
+    return add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(out, false, 'centripetal'), Math.max(24, out.length * 10), r, 6), M(c, { roughness: .55 }), [0, 0, 0], box, false);
+  };
+  const tieM = M(0xf2f2f2, { roughness: .5 });
+  const tie = (x, y, z, w, vertical) => B(vertical ? w : .003, vertical ? .003 : w, .006, tieM, [x, y, z], box);
+  const ZL = ZP + .008;                               // lane height just above the plate
+  // 1. probe and smoke signals: perfboard dividers straight up into the shield's lower terminal row
+  [0xF26A1B, 0xF2B705, 0x2F8F57, 0x3d8bff, 0xdddddd, 0x9b59b6].forEach((c, i) => { const x = -.07 + i * .012; route([[x, .021, ZP + .009], [x, .034, ZL + .004], [x, .046, ZP + .021]], c); });
+  // 2. switch harness S1-S4 + GND: from the right wall into a vertical lane, up, across the top lane, down into the shield
+  const swY = [.066, .022, -.022, -.066, -.072], swC = [0xD7261E, 0xF26A1B, 0xF2B705, 0x2F8F57, 0x222222];
+  swY.forEach((ys, k) => { const lx = .096 - k * .0028, ty = .122 + (4 - k) * .0028, xt = -.031 + (4 - k) * .0118;
+    route([[.109, ys, -.01], [lx, ys, ZL], [lx, ty, ZL], [xt, ty, ZL], [xt, .104, ZP + .021]], swC[k]); });
+  [-.04, .0, .04, .09].forEach(y => tie(.0904, y, ZL, .016, true)); [.06, .02, -.01].forEach(x => tie(x, .1276, ZL, .016, false));
+  // 3. relay outputs and servo up to the lamps and bell on the roof
+  [0xD7261E, 0x2F8F57, 0x222222].forEach((c, j) => { const x = .0445 + j * .007; route([[x, .105, ZP + .015], [x, .118, ZL + .018], [x, .158, ZL + .018]], c); });
+  [0xF26A1B, 0xD7261E, 0x6b3a1e].forEach((c, j) => { const x = .0084 + j * .0028; route([[.0164, .104, ZP + .021], [x, .112, ZL + .018], [x, .158, ZL + .018]], c); });
+  tie(.0515, .14, ZL + .018, .02, false); tie(.011, .14, ZL + .018, .011, false);
+  // 4. Mega to relay inputs and TX1 to the ESP32 (short straight jumpers)
+  [[.085, 0x3d8bff], [.079, 0x2F8F57], [.073, 0x222222]].forEach(([y, c]) => route([[.029, y, ZP + .021], [.034, y, ZL + .006], [.038, y, ZP + .006]], c));
+  [[.058, 0xF2B705], [.052, 0x222222]].forEach(([y, c]) => route([[.029, y, ZP + .021], [.034, y, ZL + .006], [.039, y, ZP + .011]], c));
+  // 5. power distribution: lever connectors along the bottom lane and up the left lane to the controller load terminals
+  [0xD7261E, 0x222222, 0xD7261E, 0x222222].forEach((c, k) => { const lx = .002 + k * .024, ly = -.0625 - k * .0028, vx = -.0915 + k * .0028;
+    route([[lx, -.068, ZP + .018], [lx, ly, ZL], [vx, ly, ZL], [vx, .02, ZL], [-.096, .035, -.045 + k * .01]], c, .0014); });
+  [-.03, .0, .03].forEach(x => tie(x, -.0667, ZL, .014, false)); [-.03, .0].forEach(y => tie(-.0873, y, ZL, .014, true));
+  // 6. battery to the controller battery terminals
+  [[-.0315, 0xD7261E, -.005], [-.1115, 0x222222, .005]].forEach(([bx, c, zt]) => route([[bx, -.0445, .04], [bx, -.028, .04], [-.094, -.028, .02], [-.094, .02, zt], [-.096, .035, zt]], c, .0022));
+  // 7. lamp 12 V feed from the lever block to the relay common, and perfboard 5 V / GND to the levers
+  route([[.074, -.068, ZP + .018], [.081, -.06, ZL], [.081, .072, ZL], [.07, .072, ZP + .01]], 0xD7261E, .0014);
+  [[.046, 0xD7261E], [.054, 0x222222]].forEach(([x, c]) => route([[x, -.05, ZP + .012], [x, -.059, ZL], [x, -.068, ZP + .018]], c));
+  // 8. power bank USB lead to the ESP32, and the PV lead from the gland to the controller
+  route([[.099, .012, .03], [.099, .054, .03], [.088, .054, ZP + .011]], 0x2050a0, .0018);
+  route([[-.09, -.165, -.035], [-.09, -.1, -.04], [-.1, -.06, -.042], [-.1, .02, -.035], [-.096, .035, -.035]], 0x111111, .003);
+  // spiral protector around the sensor cables where they rise from the floor hole
+  { const pts = []; for (let i = 0; i <= 160; i++) { const u = i / 160, an = u * 26 * Math.PI, y = -.155 + u * .09, zc = -.002 - u * .022; pts.push(new V3(Math.cos(an) * .0085, y, zc + Math.sin(an) * .0085)); }
+    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 400, .0012, 5), M(0x111111, { roughness: .4 }), [0, 0, 0], box, false); }
   const inLight = new THREE.PointLight(0xfff2e0, 0, .7); inLight.position.set(0, .04, .12); box.add(inLight);
 
   // lamps and bell on the hood
@@ -1279,7 +1308,6 @@ async function build() {
   cable([[0, 1.404, -.11], [-.012, 1.39, -.075], [-.018, 1.36, -.05], [-.018, 1.3, -.045], [-.018, 1.23, -.045], [-.05, 1.208, -.05], [-.11, 1.204, -.055], [-.156, 1.19, -.055],
          [-.156, 1.12, -.052], [-.156, .96, -.052], [-.155, .88, -.05], [-.15, .835, -.035], [-.125, .815, -.012], [-.098, .812, 0], [-.09, .818, 0]], .004);
   [1.33, 1.27].forEach(y => add(new THREE.TorusGeometry(.019, .0022, 6, 24), mat.rubber, [0, y, -.045]).rotation.x = Math.PI / 2);   // cable ties
-  wire([[-.09, -.165, -.035], [-.1, -.1, -.04], [-.11, -.02, -.04], [-.112, .015, -.035]], 0x111111, .003);   // gland to solar controller PV input
 
   // ---------- fire and smoke on the land ----------
   const SPOT = [[.48, -.3], [-.3, .48], [-.5, -.15], [-.15, -.5]];
